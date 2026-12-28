@@ -15,8 +15,6 @@ import java.net.http.HttpResponse;
 // Login, historical and quote clients all use it, so none of them repeats this code.
 public class SmartApiHttpClient {
 
-    private static final boolean DEBUG = "true".equalsIgnoreCase(System.getenv("ANGEL_DEBUG"));
-
     private final HttpClient httpClient;
     private final SmartApiConfig config;
     private final String apiKey;
@@ -53,10 +51,6 @@ public class SmartApiHttpClient {
         }
 
         HttpResponse<String> response = send(builder.POST(HttpRequest.BodyPublishers.ofString(json)).build());
-        if (DEBUG && !path.startsWith("/rest/auth/")) {
-            System.out.println("[angel-debug] " + path + " -> HTTP " + response.statusCode()
-                    + ": " + abbreviate(response.body(), 600));
-        }
         return parse(response, responseType);
     }
 
@@ -85,8 +79,7 @@ public class SmartApiHttpClient {
         // Too many calls in a short time: Angel One answers HTTP 403 with a plain-text body
         // ("Access denied because of exceeding access rate"), not JSON.
         if (status == 429 || (status >= 400 && isRateLimitMessage(body))) {
-            throw new SmartApiRateLimitException("Rate limit hit (HTTP " + status + "): "
-                    + abbreviate(body, 200), status, null);
+            throw new SmartApiRateLimitException("Rate limit hit (HTTP " + status + ")", status, null);
         }
 
         T parsed;
@@ -94,17 +87,16 @@ public class SmartApiHttpClient {
             parsed = objectMapper.readValue(body, type);
         } catch (JacksonException e) {
             throw new SmartApiException("Reply from Angel One was not the expected JSON (HTTP "
-                    + status + "): " + abbreviate(body, 200), status, null, e);
+                    + status + ")", status, null);
         }
 
         if (parsed == null || !parsed.status()) {
             String code = parsed == null ? null : parsed.errorcode();
             String message = parsed == null ? "no message" : parsed.message();
-            String suffix = (code == null || code.isBlank()) ? "" : " [" + code + "]";
             if (isRateLimitMessage(message)) {
-                throw new SmartApiRateLimitException("Rate limit hit: " + message + suffix, status, code);
+                throw new SmartApiRateLimitException("Rate limit hit", status, code);
             }
-            throw new SmartApiException("Angel One rejected the request: " + message + suffix,
+            throw new SmartApiException("AG8001".equals(code) ? "Invalid Token" : "Angel One rejected the request",
                     status, code);
         }
         return parsed;
@@ -118,8 +110,4 @@ public class SmartApiHttpClient {
         return jwtToken.regionMatches(true, 0, "Bearer ", 0, 7) ? jwtToken : "Bearer " + jwtToken;
     }
 
-    private static String abbreviate(String text, int max) {
-        String oneLine = text.replaceAll("\\s+", " ").trim();
-        return oneLine.length() <= max ? oneLine : oneLine.substring(0, max) + "...";
-    }
 }

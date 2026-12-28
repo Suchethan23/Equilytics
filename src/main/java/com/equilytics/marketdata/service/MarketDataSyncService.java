@@ -9,6 +9,8 @@ import com.equilytics.stock.service.StockService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 public class MarketDataSyncService {
@@ -38,7 +40,7 @@ public class MarketDataSyncService {
 
     // Incremental synchronization.
     // initialLookback is used only when no candles exist.
-    public int syncStock(
+    public synchronized int syncStock(
             Long stockId,
             CandleInterval interval,
             Duration initialLookback) {
@@ -71,7 +73,7 @@ public class MarketDataSyncService {
 
     // Explicit historical backfill.
     // Does not depend on the latest stored candle.
-    public int backfillStock(
+    public synchronized int backfillStock(
             Long stockId,
             CandleInterval interval,
             Instant from,
@@ -110,6 +112,23 @@ public class MarketDataSyncService {
         Stock stock = getActiveStock(stockId);
 
         return fetchAndSave(stock, interval, from, to);
+    }
+
+    // Scheduled daily work must actually receive the requested session from the provider.
+    // A previous provisional candle in storage is not evidence of a successful refresh.
+    public synchronized int backfillDailyThrough(Long stockId, Instant from, Instant to,
+                                                 LocalDate session, ZoneId zone) {
+        if (!from.isBefore(to) || to.isAfter(clock.instant()) ||
+                Duration.between(from,to).compareTo(MAX_BACKFILL_RANGE)>0) {
+            throw new IllegalArgumentException("Invalid daily job range");
+        }
+        Stock stock = getActiveStock(stockId);
+        List<Candle> candles = candleProvider.fetchCandles(stock,CandleInterval.ONE_DAY,from,to);
+        marketDataService.saveCandles(stockId,CandleInterval.ONE_DAY,candles);
+        if (candles.stream().noneMatch(c -> c.timestamp().atZone(zone).toLocalDate().equals(session))) {
+            throw new com.equilytics.common.exception.CandleProviderException("Requested daily session not returned");
+        }
+        return candles.size();
     }
 
     private int fetchAndSave(

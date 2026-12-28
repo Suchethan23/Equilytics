@@ -1,0 +1,26 @@
+# Development status — 2026-12-28
+
+Evidence: conversation logs, user screenshots, earlier backend ZIP and generated frontend ZIP. These are not the latest Git checkout. No repository changes or tests executed by this documentation package.
+
+## Verified by user-provided evidence
+
+- Java 21.0.2 / Spring Boot 4.2.0 / PostgreSQL 18.7 startup; Flyway V1-V3 validated; Hibernate and Hikari initialized.
+- 238 backend tests passed, zero failures/errors/skips; executable JAR repackaged on 2026-12-28. Test context uses H2 and in-memory adapters; not proof of PostgreSQL integration tests.
+- 2,835 active NSE instruments shown in React dashboard, backend connected. RELIANCE id 1529 and token 2885 observed in local DB; do not hardcode these IDs.
+- Live historical sync returned 19 candles; later backfill fetched 491; analysis returned 100 points with all default indicators non-null. Quote API returned 200. Invalid ranges/future dates returned 400; unknown stocks 404. Zero duplicate candle identities observed before backfill.
+- React dev server running; screenshot shows stored RELIANCE candles, overlays and signal markers; another stock shows quote but no stored daily candles. This is consistent with missing history, not proof all charts/controls work.
+- User reported Git branch up to date before frontend work; latest commit/remote status unknown.
+
+## Pending verification
+
+Latest checkout, runner cleanup, standalone JAR launch, frontend test/typecheck/build, full API inventory, post-backfill duplicate check, PostgreSQL repository integration, actual repeated upsert updates, indicator numerical reference accuracy, exchange calendar and timestamp handling, quote freshness, security controls, provider limits and licensing. Earlier frontend ZIP utility tests reported 7 passed, not a current local run. Maven warnings: JDBC deprecated API, Mockito dynamic agent, repository metadata HTTP 401; investigate separately, do not suppress blindly.
+
+## Next
+
+Commit docs-only checkpoint after review. Run `scripts/check-baseline.ps1` locally and supply results plus sanitized current source snapshot (no credentials, .git, node_modules, data, build artifacts). Audit current contracts before implementing durable market data jobs. Do not change business logic in this milestone.
+
+## Latest source audit and implementation slice
+
+Inspected user archive `equilytics(1).zip`: V1–V3, backend and frontend source, lockfile, legacy runners, generated artifacts and Git metadata present; engineering docs absent. Added docs and V4 job engine, on-demand empty-chart history, calendar-driven daily scheduling, validated local NSE snapshot additions, persisted historical attempt budget, local API guard, provider error redaction and login cooldown. No runner deletion or dependency upgrades; explicit Spring Boot main class. Existing API payloads, indicators and stock/candle schema preserved. Uploaded local snapshot contained 2,835 eligible NSE EQ entries, zero malformed/duplicate identities under new validator.
+
+Verification in isolated Linux environment: all main Java sources compiled against dependencies extracted from the uploaded Spring Boot JAR (Java 21); standalone smoke checks passed for daily target validation, in-memory candle storage, snapshot validation, login cooldown, throttle callback and local guard. Frontend TypeScript check and seven existing utility tests passed using uploaded dependencies. Full Maven/JUnit suite not run (Maven dependencies unavailable; registry DNS blocked); frontend production bundle blocked by Windows-only Rollup native dependencies; PostgreSQL server unavailable, so V4 SQL, real queue and new JUnit integration tests are unexecuted. No live provider requests, Git push or DB modifications performed. Run local verification before commit or enablement. See MARKET_DATA_ENGINE.md for rollout and limitations.

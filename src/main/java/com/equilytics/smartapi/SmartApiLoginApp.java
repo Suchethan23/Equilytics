@@ -18,8 +18,6 @@ public class SmartApiLoginApp {
         SmartApiConfig config = SmartApiConfig.fromEnvironment();
         TotpGenerator totp = new TotpGenerator(clock);
 
-        // This code changes every 30 seconds. Compare it with your authenticator app.
-        System.out.println("Current TOTP: " + totp.generate(credentials.totpSecret()));
 
         SmartApiHttpClient http = new SmartApiHttpClient(config, credentials.apiKey());
         SmartApiAuthClient auth = new SmartApiAuthClient(http, credentials, totp, clock);

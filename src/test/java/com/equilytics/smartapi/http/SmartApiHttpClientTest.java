@@ -133,4 +133,10 @@ class SmartApiHttpClientTest {
         assertEquals(502, e.getHttpStatus());
         assertTrue(e.getMessage().contains("not the expected JSON"));
     }
+    @Test
+    void upstreamBodyIsNotIncludedInException() {
+        server.reply(502, "private-token-example");
+        SmartApiException e = assertThrows(SmartApiException.class, () -> post("jwt"));
+        assertFalse(e.getMessage().contains("private-token-example"));
+    }
 }

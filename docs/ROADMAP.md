@@ -1,0 +1,25 @@
+# Roadmap
+
+Order is proposed and may be refined with owner approval; no dates or production readiness promises.
+
+| Milestone | Scope | Exit gate |
+|---|---|---|
+| 16.1 | Repository engineering documentation | Owner reviews and commits baseline |
+| 16.2 | Current checkout audit | Source inventory, test/build results, API and migration reconciliation |
+| 16.3 | Security and quality foundations | Secret/dependency review, test isolation, CI checks; local-only until auth complete |
+| 16.4 | Market data job foundation | Durable queue, bounded worker, dedup, recovery, rate limits; tests on PostgreSQL |
+| 17 | Coverage and on-demand history | Explicit request/status API, sufficient warm-up, stale data UI, existing sync/backfill retained |
+| 18 | Instrument lifecycle | Validated snapshots, stable identities, new listings, safe reconciliation |
+| 19 | Daily NSE coverage | Authorized bulk feed or rate-limited fallback, calendar-aware scheduling, catch-up, coverage report |
+| 20 | Authentication and authorization | Secure sessions, CSRF, roles, ownership, admin restrictions, negative security tests |
+| 21 | Persistent watchlists/preferences | User-scoped data, migration and UI |
+| 22 | Analytics expansion | Calendar/trailing returns, corporate actions, volume, benchmark comparisons, reference tests |
+| 23 | Intraday and strategy monitoring | Completed candles, shared scheduling, persistent signal transitions |
+| 24 | Telegram alerts | Verified linking, outbox/dedup, retries, delivery audit |
+| 25 | News/sentiment and screener | Licensed sources, provenance, timestamp, relevance and quality checks |
+| 26 | BSE | Exchange-specific identifiers/calendar/provider coverage; NSE regression |
+| 27 | Production launch | Security, load, observability, recovery, licensing and deployment gates |
+
+Security work starts immediately; no public exposure while authentication is pending. Revisit priority if user-facing deployment is needed earlier. No automated provider-wide ingestion until rate limits, access and licensing verified.
+
+V4 slice delivered in source: 16.1 documentation, 16.2 source audit, partial 16.3 local safeguards, partial 16.4 durable jobs/budget, partial 17 empty-chart history, partial 18 validated local snapshot additions, partial 19 verified-calendar daily scheduler. All require local regression/PG verification; no production readiness claim. Remote master acquisition, lifecycle reconciliation, bulk EOD source and full coverage/gap repair remain pending. Next gate: verify V4 and pilot, then secure user/admin authentication before any multi-user deployment.

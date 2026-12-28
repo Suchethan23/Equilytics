@@ -34,8 +34,9 @@ public class SmartApiQuoteClient {
 
         QuoteData data = response.data();
         if (data == null || data.fetched() == null || data.fetched().isEmpty()) {
-            throw new SmartApiException("No quote returned for " + exchange + ":" + symbolToken
-                    + ". Not fetched: " + (data == null ? "nothing reported" : data.unfetched()));
+            boolean closed = data != null && data.unfetched() != null && data.unfetched().stream()
+                    .anyMatch(u -> "Market closed".equals(u.message()));
+            throw new SmartApiException(closed ? "No quote returned: Market closed" : "No quote returned");
         }
         return data.fetched().get(0);
     }

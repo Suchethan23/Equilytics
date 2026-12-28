@@ -185,4 +185,15 @@ class MarketDataSyncServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 syncService.syncStock(stockId, null, LOOKBACK));
     }
+    @Test
+    void dailyJobRequiresProviderToReturnTargetEvenIfAlreadyStored() {
+        marketDataService.saveCandles(stockId, ONE_DAY, List.of(candle(stockId,D4,"100")));
+        provider.response = List.of(candle(stockId,D3,"101"));
+        assertThrows(CandleProviderException.class, () -> syncService.backfillDailyThrough(stockId,D3,NOW,
+                java.time.LocalDate.of(2026,12,18),java.time.ZoneId.of("Asia/Kolkata")));
+        provider.response = List.of(candle(stockId,D4,"102"));
+        assertEquals(1,syncService.backfillDailyThrough(stockId,D3,NOW,
+                java.time.LocalDate.of(2026,12,18),java.time.ZoneId.of("Asia/Kolkata")));
+        assertEquals(new BigDecimal("102"),marketDataService.getLatestCandles(stockId,ONE_DAY,1).getFirst().close());
+    }
 }

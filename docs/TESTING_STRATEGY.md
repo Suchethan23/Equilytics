@@ -1,0 +1,16 @@
+# Testing and quality gates
+
+Baseline: 238 backend tests passed on 2026-12-28; rerun after every change. H2 test profile is not equivalent to PostgreSQL. Frontend current full build unverified in supplied evidence.
+
+| Layer | Required coverage |
+|---|---|
+| Unit | indicators with reference fixtures, service validation, deterministic Clock, provider parsing, retry logic |
+| PostgreSQL integration | Flyway clean install and upgrade, JPA stock adapter, JDBC insert/update/dedup, ordering, timestamps, constraints, rollback, concurrency |
+| API | status codes, payloads, validation, conditional routes, auth/ownership and rate limits |
+| Frontend | typecheck, build, utility tests, loading/error/empty/stale states, chart and routing behavior |
+| End-to-end | local test environment with mock provider, stock search -> history -> chart; future login/watchlist/alert flows |
+| Operational | job restart recovery, rate limits, provider outage, backup restore, load and latency |
+
+Use dedicated disposable PostgreSQL DB or Testcontainers when Docker available. Never point tests at real Equilytics DB. Use fake provider and Telegram adapters; live smoke tests explicit, bounded and separate. Do not add credentials to CI. Test negative paths and preserve regression suite. Record command, commit, results, failures and untested scope.
+
+Local baseline: `scripts/check-baseline.ps1` (requires installed frontend dependencies; no installs or external broker calls intended). Review test profile before running. CI design follows audit; do not assume current remote platform.

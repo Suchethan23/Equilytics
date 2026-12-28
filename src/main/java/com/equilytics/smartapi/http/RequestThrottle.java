@@ -9,12 +9,16 @@ import java.util.concurrent.TimeUnit;
 public class RequestThrottle {
 
     private final long minGapNanos;
+    private final Runnable reserveBudget;
     private long nextSlotNanos;   // guarded by "this"
 
-    public RequestThrottle(Duration minGap) {
+    public RequestThrottle(Duration minGap) { this(minGap, () -> {}); }
+
+    public RequestThrottle(Duration minGap, Runnable reserveBudget) {
         if (minGap == null || minGap.isNegative()) {
             throw new IllegalArgumentException("minGap must not be negative");
         }
+        this.reserveBudget = java.util.Objects.requireNonNull(reserveBudget);
         this.minGapNanos = minGap.toNanos();
         this.nextSlotNanos = System.nanoTime();
     }
@@ -37,5 +41,6 @@ public class RequestThrottle {
                 throw new SmartApiException("Interrupted while waiting for the rate limit", e);
             }
         }
+        reserveBudget.run();
     }
 }

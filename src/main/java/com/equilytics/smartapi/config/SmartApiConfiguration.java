@@ -56,6 +56,12 @@ public class SmartApiConfiguration {
     public SmartApiConfig smartApiConfig(
             SmartApiProperties properties) {
 
+        java.net.URI uri = java.net.URI.create(properties.baseUrl());
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !"apiconnect.angelone.in".equalsIgnoreCase(uri.getHost())
+                || uri.getUserInfo()!=null || (uri.getPort()!=-1 && uri.getPort()!=443)
+                || uri.getQuery()!=null || uri.getFragment()!=null || !(uri.getPath().isEmpty() || "/".equals(uri.getPath()))) {
+            throw new IllegalArgumentException("SmartAPI base URL must use the approved HTTPS provider origin");
+        }
         return new SmartApiConfig(
                 properties.baseUrl(),
                 properties.localIp(),
@@ -141,11 +147,16 @@ public class SmartApiConfiguration {
     // Historical request rate limiting
 
     @Bean
-    public RequestThrottle requestThrottle() {
+    public com.equilytics.smartapi.http.HistoricalRequestBudget historicalRequestBudget(
+            org.springframework.jdbc.core.JdbcTemplate jdbc, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${equilytics.engine.history-request-budget:100}") int max,
+            @org.springframework.beans.factory.annotation.Value("${equilytics.engine.enabled:false}") boolean enabled) {
+        return new com.equilytics.smartapi.http.HistoricalRequestBudget(jdbc,clock,max,enabled);
+    }
 
-        return new RequestThrottle(
-                Duration.ofMillis(1500)
-        );
+    @Bean
+    public RequestThrottle requestThrottle(com.equilytics.smartapi.http.HistoricalRequestBudget budget) {
+        return new RequestThrottle(Duration.ofMillis(1500),budget::reserve);
     }
 
     // Candle provider

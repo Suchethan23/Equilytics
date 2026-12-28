@@ -1,0 +1,6 @@
+# ADR 0004 — Shared exchange-aware data engine
+Status: proposed; implementation design requires checkout audit and owner review.
+
+Use existing provider/repository contracts and additive persistent job infrastructure. NSE daily coverage for all eligible active listings; BSE later; prioritize intraday by demand/alerts. Validate instrument snapshots and preserve stable IDs/history. Deduplicate jobs, bound concurrency, persist leases/retries, use exchange calendar, expose freshness and coverage. Prefer authorized bulk daily source if available; verify terms and limits first. Keep existing sync/backfill routes. No automatic deletion on missing master row. Alternative: synchronous loop rejected due to restart, rate-limit and concurrency risks. Exact schema, job API and worker semantics pending design review.
+
+Implementation slice: V4 durable queue with single-worker PostgreSQL advisory lock and restart recovery, explicit verified sessions, local historical request budget, on-demand empty-chart history, validated local snapshot additions. No public deployment or distributed-worker guarantees. Bulk data, remote master acquisition, full reconciliation and provider licensing review remain pending. See MARKET_DATA_ENGINE.md for exact semantics and acceptance gates.

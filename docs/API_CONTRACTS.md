@@ -1,0 +1,37 @@
+# API contract baseline
+
+Base `/api`. Existing routes below are observed or proposed in earlier implementation; verify exact controller annotations against latest checkout. JSON, UTC ISO-8601 instants, stable stock IDs, enum strings. Problem responses use `application/problem+json`; preserve current 400/404 semantics. Authentication will intentionally restrict access with documented frontend changes; payload compatibility remains.
+
+| Method | Route | Notes |
+|---|---|---|
+| GET | /stocks | array of Stock |
+| GET | /stocks/{id} | Stock |
+| GET | /stocks/search | symbol, exchange |
+| POST | /stocks | create; inspect DTO |
+| PUT | /stocks/{id} | update; inspect DTO |
+| PATCH | /stocks/{id}/token | inspect current mapping |
+| DELETE | /stocks/{id} | inspect current semantics |
+| POST | /instruments/import | total, created, updated, skipped, failed |
+| GET | /stocks/{id}/candles | interval, from, to |
+| GET | /stocks/{id}/candles/latest | interval, count |
+| GET | /stocks/{id}/candles/latest-time | stockId, interval, timestamp (nullable) |
+| POST | /stocks/{id}/candles/sync | interval, lookbackDays; initial lookback only if empty |
+| POST | /stocks/{id}/candles/backfill | interval, from, to; explicit historical range |
+| GET | /stocks/{id}/analysis | interval, limit, indicator settings |
+| GET | /stocks/{id}/quote | latest available provider quote |
+
+SmartAPI sync/backfill/quote conditional on `smartapi.enabled`. Fetch count is not newly inserted row count. Existing GET analysis must remain read-only; future automatic data loading should enqueue via explicit bounded POST, not silently make GET expensive.
+
+Stock fields: id, symbol, companyName, exchange, isin, sector, active, createdAt, symbolToken. NSE/BSE enum; BSE not enabled operationally. Candle intervals: ONE_MINUTE, THREE_MINUTE, FIVE_MINUTE, TEN_MINUTE, FIFTEEN_MINUTE, THIRTY_MINUTE, ONE_HOUR, ONE_DAY. No weekly/monthly enum yet.
+
+Analysis response: stockId, interval, settings, unfinishedBarExcluded, points (oldest first). Point: timestamp, open, high, low, close, volume, sma, ema, rsi, macd, macdSignal, macdHistogram, supertrend, supertrendDirection, supertrendSignal. Null means unavailable, not zero. Defaults SMA20 EMA20 RSI14 MACD12/26/9 Supertrend10/3; limit 1..5000. Verify period bounds and warm-up from source. Quote fields: exchange, tradingSymbol, symbolToken, ltp, open, high, low, close (previous close in observed response), percentChange, tradeVolume, exchFeedTime (provider string, timezone not assumed). Never label as live without freshness evidence.
+
+Frontend reference: `frontend/src/types/market.ts` and `frontend/src/api/market.ts` in supplied frontend ZIP. Add contract tests before changes; version or deprecate breaking APIs with approval.
+
+## Additive V4 engine routes (implemented, local verification pending)
+
+- `GET /market-data/status`: enabled, dailyEnabled, exchanges, counts by job status, recent (max 50), coverage per exchange (targetSession, eligible, completed, budgetSufficientForMinimum), historicalRequestsUsed and historicalRequestLimit. Disabled engine returns empty status, not an error.
+- `POST /market-data/history/{stockId}?interval=ONE_DAY`: 202 with durable job, existing active/same-day job may be returned. 503 when disabled, 404 unknown stock, 409 ineligible. No arbitrary range in this endpoint.
+- `GET /market-data/jobs/{id}`: job or 404, 503 if disabled.
+- Job fields: id, stockId, interval, kind, requestDate, from, to, status, attempts, updatedAt, candlesFetched, errorCode. Status PENDING/RUNNING/RETRY/COMPLETED/FAILED/NO_DATA/SUPERSEDED. Counts fetched, not inserted. Errors use sanitized codes.
+- Existing provider failures now return sanitized 502 instead of raw internal error details. Local API guard rejects foreign host/origin/cross-site requests with 403. No public auth yet.

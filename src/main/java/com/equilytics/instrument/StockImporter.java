@@ -25,7 +25,7 @@ public class StockImporter {
         this.stockService = stockService;
     }
 
-    public ImportResult importStocks(List<ScripEntry> entries) {
+    public synchronized ImportResult importStocks(List<ScripEntry> entries) {
         int created = 0;
         int updated = 0;
         int skipped = 0;
@@ -44,6 +44,19 @@ public class StockImporter {
             }
         }
         return new ImportResult(created, updated, skipped, failed);
+    }
+
+    // Automated snapshots may add new listings, but must not overwrite existing identities.
+    public synchronized ImportResult importNewStocks(List<ScripEntry> entries) {
+        int created=0, skipped=0, failed=0;
+        for (ScripEntry entry:entries) {
+            try {
+                stockService.createStock(entry.name(),entry.name(),Stock.Exchange.NSE,null,null,entry.token());
+                created++;
+            } catch (DuplicateStockException ex) { skipped++; }
+            catch (IllegalArgumentException ex) { failed++; }
+        }
+        return new ImportResult(created,0,skipped,failed);
     }
 
     private Outcome importOne(ScripEntry entry) {

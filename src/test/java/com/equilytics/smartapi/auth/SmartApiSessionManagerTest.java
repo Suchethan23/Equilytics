@@ -128,4 +128,17 @@ class SmartApiSessionManagerTest {
         assertEquals(2, tokensUsed.size());   // tried twice, never a third time
         assertEquals(2, logins);
     }
+    @Test
+    void failedLoginIsNotRepeatedDuringCooldown() {
+        manager = new SmartApiSessionManager(() -> {
+            logins++;
+            throw new com.equilytics.smartapi.exception.SmartApiAuthException("test failure");
+        }, clock);
+        assertThrows(com.equilytics.smartapi.exception.SmartApiAuthException.class,manager::getSession);
+        assertThrows(com.equilytics.smartapi.exception.SmartApiAuthException.class,manager::getSession);
+        assertEquals(1,logins);
+        clock.advance(Duration.ofMinutes(31));
+        assertThrows(com.equilytics.smartapi.exception.SmartApiAuthException.class,manager::getSession);
+        assertEquals(2,logins);
+    }
 }

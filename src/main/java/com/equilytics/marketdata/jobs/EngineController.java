@@ -1,0 +1,23 @@
+package com.equilytics.marketdata.jobs;
+
+import com.equilytics.marketdata.entity.CandleInterval;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api/market-data")
+public class EngineController {
+    private final ObjectProvider<MarketDataEngine> engine;
+    public EngineController(ObjectProvider<MarketDataEngine> engine) { this.engine=engine; }
+    @GetMapping("/status") public MarketDataEngine.Status status() {
+        var e=engine.getIfAvailable();
+        return e==null?new MarketDataEngine.Status(false,false,Set.of(),Map.of(),List.of(),List.of(),0,0):e.status();
+    }
+    @PostMapping("/history/{stockId}") @ResponseStatus(HttpStatus.ACCEPTED)
+    public MarketDataJob history(@PathVariable long stockId,@RequestParam CandleInterval interval) { return required().requestHistory(stockId,interval); }
+    @GetMapping("/jobs/{id}") public MarketDataJob job(@PathVariable long id) { return required().job(id); }
+    private MarketDataEngine required() { var e=engine.getIfAvailable(); if(e==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Market data engine disabled"); return e; }
+}

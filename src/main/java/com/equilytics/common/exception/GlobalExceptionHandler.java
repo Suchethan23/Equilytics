@@ -73,6 +73,12 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler({CandleProviderException.class, com.equilytics.smartapi.exception.SmartApiException.class})
+    public ProblemDetail handleProvider(RuntimeException ex) {
+        log.warn("Market data provider request failed ({})", ex.getClass().getSimpleName());
+        return buildProblem(HttpStatus.BAD_GATEWAY, "Market Data Provider Error", "Market data provider request failed");
+    }
+
     private ProblemDetail buildProblem(
             HttpStatus status,
             String title,

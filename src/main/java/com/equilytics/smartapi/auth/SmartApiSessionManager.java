@@ -20,6 +20,7 @@ public class SmartApiSessionManager {
 
     private final Supplier<SmartApiSession> loginAction;
     private final Clock clock;
+    private java.time.Instant loginBlockedUntil = java.time.Instant.MIN;
     private SmartApiSession session;   // guarded by "this"
 
     public SmartApiSessionManager(Supplier<SmartApiSession> loginAction, Clock clock) {
@@ -30,7 +31,14 @@ public class SmartApiSessionManager {
     // The current session, logging in first if there is none or it is getting old.
     public synchronized SmartApiSession getSession() {
         if (session == null || isTooOld(session)) {
-            session = loginAction.get();
+            if (clock.instant().isBefore(loginBlockedUntil)) {
+                throw new com.equilytics.smartapi.exception.SmartApiAuthException("Provider login temporarily paused");
+            }
+            try { session = loginAction.get(); }
+            catch (com.equilytics.smartapi.exception.SmartApiAuthException ex) {
+                loginBlockedUntil = clock.instant().plus(Duration.ofMinutes(30));
+                throw ex;
+            }
         }
         return session;
     }
