@@ -7,6 +7,10 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.springframework.stereotype.Component;
+
+
+@Component
 public class ScripMasterReader {
 
     private final ObjectMapper objectMapper = new ObjectMapper();

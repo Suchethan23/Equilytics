@@ -20,6 +20,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
+
+@Service
 public class AnalysisService {
 
     static final int MAX_LIMIT = 5000;

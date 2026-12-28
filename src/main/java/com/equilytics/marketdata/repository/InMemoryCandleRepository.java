@@ -11,6 +11,11 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
+import org.springframework.stereotype.Repository;
+import org.springframework.context.annotation.Profile;
+
+@Repository
+@Profile("test")
 public class InMemoryCandleRepository implements CandleRepository {
 
     // The identity of a candle. A record gives equals/hashCode over exactly these
