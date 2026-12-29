@@ -20,6 +20,7 @@ public final class MarketDataEngine {
     private static final Logger log = LoggerFactory.getLogger(MarketDataEngine.class);
     private final JdbcTemplate jdbc;
     private final JobStore store;
+    private final InstrumentIdentityGuard identityGuard;
     private final ExchangeCalendarService calendar;
     private final StockService stocks;
     private final MarketDataSyncService sync;
@@ -29,7 +30,7 @@ public final class MarketDataEngine {
     private final Set<Stock.Exchange> exchanges;
     MarketDataEngine(JdbcTemplate jdbc, StockService stocks,
                      MarketDataSyncService sync, Clock clock, boolean dailyEnabled, Set<Stock.Exchange> exchanges, HistoricalRequestBudget budget) {
-        this.jdbc=jdbc; this.store=new JobStore(jdbc); this.calendar=new ExchangeCalendarService(jdbc);
+        this.jdbc=jdbc; this.store=new JobStore(jdbc); this.identityGuard=new InstrumentIdentityGuard(jdbc); this.calendar=new ExchangeCalendarService(jdbc);
         this.stocks=stocks; this.sync=sync; this.clock=clock;
         this.dailyEnabled=dailyEnabled; this.exchanges=Set.copyOf(exchanges); this.budget=budget;
     }
@@ -40,11 +41,12 @@ public final class MarketDataEngine {
         List<Coverage> coverage=new ArrayList<>();
         for (Stock.Exchange exchange:exchanges) {
             LocalDate target=calendar.latest(exchange,clock.instant()).map(ExchangeCalendarService.Session::date).orElse(null);
-            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>''",Long.class,exchange.name());
+            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
             Long completed=target==null?0L:jdbc.queryForObject("""
                     SELECT count(*) FROM market_data_jobs j JOIN stocks s ON s.id=j.stock_id
                     WHERE s.exchange=? AND s.active AND s.symbol_token IS NOT NULL AND btrim(s.symbol_token)<>''
                     AND j.kind='DAILY' AND j.request_date=? AND j.status='COMPLETED'
+                    AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
                     """,Long.class,exchange.name(),target);
             coverage.add(new Coverage(exchange,target,eligible,completed,budget.limit()>=eligible));
         }
@@ -61,13 +63,76 @@ public final class MarketDataEngine {
         return store.enqueue(id,interval,"HISTORY",date,from,now)
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Job changed concurrently; refresh"));
     }
-    private boolean eligible(Stock s) { return s.isActive() && exchanges.contains(s.getExchange()) && s.getSymbolToken()!=null && !s.getSymbolToken().isBlank(); }
+    public DataFreshness freshness(long id, CandleInterval interval) {
+        Stock stock=stocks.getStockById(id);
+        var zone=ExchangeCalendarService.zone(stock.getExchange());
+        var target=calendar.latest(stock.getExchange(),clock.instant()).orElse(null);
+        // Bounded index scan; 100 is a display threshold, not proof of indicator warm-up.
+        var times=jdbc.query("SELECT candle_time FROM candles WHERE stock_id=? AND candle_interval=? ORDER BY candle_time DESC LIMIT 100",
+                (r,n)->r.getObject(1,OffsetDateTime.class).toInstant(),id,interval.name());
+        Instant latest=times.isEmpty()?null:times.getFirst();
+        // Check the actual target session, not just MAX: a newer provisional candle can hide a gap.
+        String state=DataFreshness.classify(interval,latest,times.size(),100,target,zone);
+        if (interval==CandleInterval.ONE_DAY && target!=null && latest!=null && !"STALE".equals(state)) {
+            Instant start=target.date().atStartOfDay(zone).toInstant();
+            boolean present=Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM candles WHERE stock_id=? AND candle_interval='ONE_DAY' AND candle_time>=? AND candle_time<?)",
+                    Boolean.class,id,JobStore.utc(start),JobStore.utc(target.date().plusDays(1).atStartOfDay(zone).toInstant())));
+            if (!present) state="STALE";
+            else {
+                // A daily timestamp alone may be provisional. A successful post-close job is
+                // evidence of a refresh, not certification of exchange/provider finality.
+                boolean refreshed=Boolean.TRUE.equals(jdbc.queryForObject("""
+                        SELECT EXISTS(SELECT 1 FROM market_data_jobs WHERE stock_id=? AND candle_interval='ONE_DAY'
+                            AND status='COMPLETED' AND range_from<=? AND
+                            ((kind='DAILY' AND request_date=? AND range_to>=?) OR (kind='HISTORY' AND range_to>=?)))
+                        """,Boolean.class,id,JobStore.utc(start),target.date(),JobStore.utc(target.close()),JobStore.utc(target.close().plus(Duration.ofHours(1)))));
+                if (!refreshed) state="SESSION_UNCONFIRMED";
+            }
+        }
+        boolean eligible=eligible(stock);
+        return new DataFreshness(id,interval,state,latest,target==null?null:target.date(),target==null?null:target.close(),times.size(),100,eligible,
+                eligible && ("NO_DATA".equals(state)||"STALE".equals(state)||"SESSION_UNCONFIRMED".equals(state)));
+    }
+    public record EnsureResult(DataFreshness coverage, MarketDataJob job) {}
+    public EnsureResult ensure(long id, CandleInterval interval) {
+        DataFreshness coverage=freshness(id,interval);
+        if (!coverage.eligible()) throw new ResponseStatusException(HttpStatus.CONFLICT,"Instrument is not eligible for automated data loading");
+        if (!coverage.needsJob()) return new EnsureResult(coverage,null);
+        if ("NO_DATA".equals(coverage.state())) return new EnsureResult(coverage,requestHistory(id,interval));
+        // Same DAILY identity as the market-wide scheduler; bounded catch-up, including overlap.
+        Stock stock=stocks.getStockById(id);
+        Instant to=coverage.targetClose();
+        Instant start=coverage.targetSession().atStartOfDay(ExchangeCalendarService.zone(stock.getExchange())).toInstant();
+        Instant from=coverage.latestStored().isBefore(start)?coverage.latestStored():start;
+        Instant floor=to.minus(Duration.ofDays(730));
+        if (from.isBefore(floor)) from=floor;
+        var job=store.enqueue(id,interval,"DAILY",coverage.targetSession(),from,to)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Job changed concurrently; refresh"));
+        return new EnsureResult(coverage,job);
+    }
+    private boolean eligible(Stock s) {
+        return s.isActive() && exchanges.contains(s.getExchange()) && s.getSymbolToken()!=null && !s.getSymbolToken().isBlank()
+                && !identityGuard.blocked(s);
+    }
+    public record MasterRun(long id,String exchange,String source,Instant importedAt,int created,int updated,int skipped,int failed) {}
+    public record MasterReview(long id,Long stockId,String symbol,String observedToken,String reason) {}
+    public record MasterStatus(MasterRun latest,List<MasterReview> reviews,long reviewCount) {}
+    public MasterStatus masterStatus() {
+        var run=jdbc.query("SELECT * FROM instrument_master_runs WHERE exchange='NSE' ORDER BY id DESC LIMIT 1",(r,n)->new MasterRun(
+                r.getLong("id"),r.getString("exchange"),r.getString("source"),r.getObject("imported_at",OffsetDateTime.class).toInstant(),
+                r.getInt("created"),r.getInt("updated"),r.getInt("skipped"),r.getInt("failed"))).stream().findFirst().orElse(null);
+        if(run==null) return new MasterStatus(null,List.of(),0);
+        var reviews=jdbc.query("SELECT * FROM instrument_master_reviews WHERE run_id=? ORDER BY id LIMIT 100",(r,n)->new MasterReview(
+                r.getLong("id"),r.getObject("stock_id",Long.class),r.getString("symbol"),r.getString("observed_token"),r.getString("reason")),run.id());
+        long count=jdbc.queryForObject("SELECT count(*) FROM instrument_master_reviews WHERE run_id=?",Long.class,run.id());
+        return new MasterStatus(run,reviews,count);
+    }
     @Scheduled(fixedDelayString="${equilytics.engine.daily-poll-ms:300000}")
     public void scheduleDaily() {
         if (!dailyEnabled) return;
         Instant now=clock.instant();
         for (Stock.Exchange exchange:exchanges) calendar.latest(exchange,now).ifPresent(session->{
-            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>''",Long.class,exchange.name());
+            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
             // A full daily run requires at least one request per eligible listing. Do not create an impossible backlog.
             if (budget.limit()<eligible) return;
             // A newer session catches up from stored history; don't spend quota on stale queued daily targets.
@@ -83,6 +148,7 @@ public final class MarketDataEngine {
                       LEAST(?,GREATEST(?,COALESCE((SELECT max(c.candle_time) FROM candles c
                           WHERE c.stock_id=s.id AND c.candle_interval='ONE_DAY' AND c.candle_time<=?),?))),?, 'PENDING'
                     FROM stocks s WHERE s.exchange=? AND s.active AND s.symbol_token IS NOT NULL AND btrim(s.symbol_token)<>''
+                    AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
                     ON CONFLICT DO NOTHING
                     """,session.date(), JobStore.utc(session.date().atStartOfDay(ExchangeCalendarService.zone(exchange)).toInstant()),
                     JobStore.utc(session.close().minus(Duration.ofDays(730))), JobStore.utc(session.close()),

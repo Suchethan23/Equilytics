@@ -18,6 +18,11 @@ public class EngineController {
     }
     @PostMapping("/history/{stockId}") @ResponseStatus(HttpStatus.ACCEPTED)
     public MarketDataJob history(@PathVariable long stockId,@RequestParam CandleInterval interval) { return required().requestHistory(stockId,interval); }
+    @GetMapping("/freshness/{stockId}")
+    public DataFreshness freshness(@PathVariable long stockId,@RequestParam CandleInterval interval) { return required().freshness(stockId,interval); }
+    @PostMapping("/ensure/{stockId}") @ResponseStatus(HttpStatus.ACCEPTED)
+    public MarketDataEngine.EnsureResult ensure(@PathVariable long stockId,@RequestParam CandleInterval interval) { return required().ensure(stockId,interval); }
+    @GetMapping("/instrument-status") public MarketDataEngine.MasterStatus instrumentStatus() { return required().masterStatus(); }
     @GetMapping("/jobs/{id}") public MarketDataJob job(@PathVariable long id) { return required().job(id); }
     private MarketDataEngine required() { var e=engine.getIfAvailable(); if(e==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Market data engine disabled"); return e; }
 }

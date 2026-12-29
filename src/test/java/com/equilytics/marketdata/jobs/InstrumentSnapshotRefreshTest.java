@@ -13,4 +13,15 @@ class InstrumentSnapshotRefreshTest {
         var duplicate=new ArrayList<>(valid);duplicate.add(valid.getFirst());
         assertThrows(IllegalArgumentException.class,()->InstrumentSnapshotRefresh.validate(duplicate,1000));
     }
+    @Test void ambiguousAndMissingIdentitiesAreNeverAddedOrMutated() {
+        var old=new com.equilytics.stock.entity.Stock("OLD","Old",com.equilytics.stock.entity.Stock.Exchange.NSE,null,null);
+        old.setId(1L); old.setSymbolToken("100");
+        var changed=new com.equilytics.stock.entity.Stock("CHANGE","Change",com.equilytics.stock.entity.Stock.Exchange.NSE,null,null);
+        changed.setId(2L); changed.setSymbolToken("200");
+        var plan=InstrumentSnapshotRefresh.plan(List.of(new ScripEntry("100","RENAMED-EQ","RENAMED","","NSE"),
+                new ScripEntry("201","CHANGE-EQ","CHANGE","","NSE"),new ScripEntry("300","NEW-EQ","NEW","","NSE")),List.of(old,changed));
+        assertEquals(List.of("NEW"),plan.additions().stream().map(ScripEntry::name).toList());
+        assertEquals(Set.of("TOKEN_REUSED","TOKEN_CHANGED","ABSENT_FROM_SNAPSHOT"),plan.reviews().stream().map(InstrumentSnapshotRefresh.Review::reason).collect(java.util.stream.Collectors.toSet()));
+        assertEquals("200",changed.getSymbolToken()); assertTrue(old.isActive());
+    }
 }

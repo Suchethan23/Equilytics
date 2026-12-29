@@ -35,3 +35,10 @@ Frontend reference: `frontend/src/types/market.ts` and `frontend/src/api/market.
 - `GET /market-data/jobs/{id}`: job or 404, 503 if disabled.
 - Job fields: id, stockId, interval, kind, requestDate, from, to, status, attempts, updatedAt, candlesFetched, errorCode. Status PENDING/RUNNING/RETRY/COMPLETED/FAILED/NO_DATA/SUPERSEDED. Counts fetched, not inserted. Errors use sanitized codes.
 - Existing provider failures now return sanitized 502 instead of raw internal error details. Local API guard rejects foreign host/origin/cross-site requests with 403. No public auth yet.
+
+## Phase 18 additive routes
+
+- `GET /market-data/freshness/{stockId}?interval=...`: stockId, interval, state, latestStored, targetSession, targetClose, observedBars (capped at 100), minimumBars (100 display threshold), eligible, needsJob. No writes or provider calls.
+- `POST /market-data/ensure/{stockId}?interval=...`: 202 with `{coverage, job}` (job nullable). Existing HISTORY/DAILY kinds and unique keys; no user-supplied ranges. Existing 503/404/409 behavior retained. See PHASE_18.md for states and evidence limits.
+- `GET /market-data/instrument-status`: latest accepted NSE run (nullable), first 100 review items, reviewCount. Local only. New runs' failed count includes review items.
+- Provider requests for latest-snapshot flagged instruments now return 409 or fail queued jobs safely; successful payloads unchanged. Stored data reads remain available.

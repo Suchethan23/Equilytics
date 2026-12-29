@@ -26,7 +26,9 @@ public class EngineConfiguration {
     @ConditionalOnProperty(name="equilytics.engine.master-enabled",havingValue="true")
     InstrumentSnapshotRefresh instrumentSnapshotRefresh(JdbcTemplate jdbc,StockService stocks,
             com.equilytics.instrument.StockImporter importer,
-            @Value("${equilytics.instrument.scrip-master-path}") String path) {
-        return new InstrumentSnapshotRefresh(jdbc,stocks,importer,java.nio.file.Path.of(path));
+            @Value("${equilytics.instrument.scrip-master-path}") String path,
+            @Value("${equilytics.engine.master-remote-enabled:false}") boolean remote,
+            org.springframework.transaction.PlatformTransactionManager transactionManager) {
+        return new InstrumentSnapshotRefresh(jdbc,stocks,importer,java.nio.file.Path.of(path),remote,new org.springframework.transaction.support.TransactionTemplate(transactionManager));
     }
 }

@@ -57,3 +57,7 @@ Run the baseline suite locally. Optional PostgreSQL queue/budget integration tes
 ## Known limits and release blockers
 
 No Spring Security user accounts yet. Local guard is defense-in-depth, not authentication. Do not expose backend or Vite via public proxy, LAN, tunnel or container port. Single worker advisory lock uses a borrowed connection, not a long-running DB transaction; manual sync/backfill serialized in the same service instance. Distributed fencing, multi-instance provider throttling, per-user quotas, quote throttling, job retention, full calendar-aware indicator completion, corporate actions, bulk source, remote master acquisition, alerting, CI and production auth remain required. Existing indicator calculations and API payloads intentionally unchanged. Existing manual sync can still request long ranges; production admin authorization and bounded concurrency remain release gates. Provider availability/terms and redistribution rights unverified.
+
+## Phase 18 extension
+
+The earlier sections describe the V4 baseline. For current installation, V5, freshness/ensure routes, remote snapshot, identity guard, calendar validation and expanded PostgreSQL tests, follow `PHASE_18.md`. Manual provider requests now reject latest-snapshot flagged instruments. Existing successful payloads and stored reads are unchanged. Do not enable market-wide scheduling before gates pass.

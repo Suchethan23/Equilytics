@@ -16,3 +16,9 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - Added automatic history on empty charts, job polling and operations status.
 - Added local API guard, provider response redaction, login cooldown and explicit Maven main class. Existing manual operations and indicator logic retained.
 - Added regression and opt-in PostgreSQL tests; local full suite and integration verification pending.
+
+## Unreleased — Phase 18 freshness and lifecycle pilot
+- Add read-only daily freshness and bounded ensure routes using existing jobs; display status and cached charts during refresh.
+- Add V5 lifecycle review evidence, opt-in fixed-origin remote snapshot, and provider request guard for flagged identities.
+- Add verified calendar import validation and expanded isolated PostgreSQL concurrency/recovery/budget tests.
+- Preserve existing successful API contracts, indicators, dependencies and V1–V4. No public deployment or market-wide automation enablement.

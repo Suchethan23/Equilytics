@@ -16,7 +16,8 @@ final class ExchangeCalendarService {
     Optional<Session> latest(Stock.Exchange exchange, Instant now) {
         return jdbc.query("""
                 SELECT session_date,closes_at FROM exchange_sessions
-                WHERE exchange=? AND closes_at<=? AND closes_at>=? ORDER BY closes_at DESC LIMIT 1
+                WHERE exchange=? AND closes_at<=? AND closes_at>=?
+                AND (closes_at AT TIME ZONE 'Asia/Kolkata')::date=session_date ORDER BY closes_at DESC LIMIT 1
                 """, (r,n)->new Session(r.getObject(1,LocalDate.class),r.getObject(2,OffsetDateTime.class).toInstant()),
                 exchange.name(),JobStore.utc(now.minus(Duration.ofHours(1))),JobStore.utc(now.minus(Duration.ofDays(7))))
                 .stream().findFirst();

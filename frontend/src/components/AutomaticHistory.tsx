@@ -3,34 +3,63 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { activeJob, engine } from '../api/engine'
 import type { Interval, Stock } from '../types/market'
 import { ErrorState } from './UI'
+import { dateTime } from '../utils/format'
 
-// A single bounded POST per mounted stock/interval. The database is the deduplication authority.
+// Read-only coverage polling. Explicit POST only for missing history or a verified stale daily target.
 export function AutomaticHistory({ stock, interval, empty }: { stock: Stock; interval: Interval; empty: boolean }) {
   const client = useQueryClient()
   const status = useQuery({ queryKey: ['engine-status'], queryFn: ({ signal }) => engine.status(signal), staleTime: 15_000 })
+  const enabled = !!status.data?.enabled && status.data.exchanges.includes(stock.exchange) && stock.active && !!stock.symbolToken
+  const coverageKey = ['market-freshness', stock.id, interval] as const
+  const coverage = useQuery({ queryKey: coverageKey, queryFn: ({ signal }) => engine.freshness(stock.id, interval, signal), enabled, staleTime: 30_000, refetchInterval: 60_000 })
   const [jobId, setJobId] = useState<number | null>(null)
-  const requested = useRef(false)
-  const refreshed = useRef(false)
-  const request = useMutation({ mutationFn: () => engine.history(stock.id, interval), onSuccess: job => setJobId(job.id) })
+  const requested = useRef(new Set<string>())
+  const refreshed = useRef<number | null>(null)
+  const request = useMutation({ mutationFn: () => engine.ensure(stock.id, interval), onSuccess: result => { setJobId(result.job?.id ?? null); void client.invalidateQueries({ queryKey: coverageKey }) } })
   const { mutate } = request
-  const eligible = !!status.data?.enabled && status.data.exchanges.includes(stock.exchange) && stock.active && !!stock.symbolToken
-  useEffect(() => {
-    if (eligible && empty && !requested.current) { requested.current = true; mutate() }
-  }, [eligible, empty, mutate])
   const job = useQuery({ queryKey: ['market-job', jobId], queryFn: ({ signal }) => engine.job(jobId!, signal), enabled: jobId !== null,
     refetchInterval: q => q.state.data && !activeJob(q.state.data.status) ? false : 3000, staleTime: 0 })
-  const terminal = job.data?.status
+  const current = coverage.data
+  const lastSeen = useRef<string | null | undefined>(undefined)
   useEffect(() => {
-    if (terminal && !activeJob(terminal) && !refreshed.current) {
-      refreshed.current = true
+    if (!current) return
+    if (lastSeen.current !== undefined && lastSeen.current !== current.latestStored) {
       void client.invalidateQueries({ queryKey: ['analysis', stock.id] })
     }
-  }, [terminal, client, stock.id])
-  if (!empty && jobId === null) return null
-  if (status.isError) return <p className="muted small">Automatic history status unavailable. Manual controls remain available.</p>
-  if (!eligible) return <p className="muted small">Automatic history is disabled or unavailable for this instrument. Use manual history controls.</p>
-  if (request.isError) return <ErrorState error={request.error}/>
-  if (job.isError) return <ErrorState error={job.error} retry={() => void job.refetch()}/>
-  if (!job.data) return <p className="muted small" role="status">Requesting background history…</p>
-  return <div className="notice" role="status"><span>History job #{job.data.id}: <strong>{job.data.status}</strong> · attempt {job.data.attempts}/3. {activeJob(job.data.status) ? 'You can leave this page; the server continues the job.' : job.data.status === 'COMPLETED' ? `${job.data.candlesFetched ?? 0} candles fetched; chart refreshed.` : 'No complete result. Check Data management or use manual controls after reviewing the cause.'}</span></div>
+    lastSeen.current = current.latestStored
+  }, [current, client, stock.id])
+  const target = current?.state === 'NO_DATA' ? `history:${current.targetSession ?? 'unknown'}` : `daily:${current?.targetSession}`
+  const busy = request.isPending || (jobId !== null && (!job.data || activeJob(job.data.status)))
+  useEffect(() => {
+    if (enabled && current?.needsJob && !busy && !requested.current.has(target)) {
+      requested.current.add(target); mutate()
+    }
+  }, [enabled, current?.needsJob, busy, target, mutate])
+  const terminal = job.data?.status
+  useEffect(() => {
+    if (jobId !== null && terminal && !activeJob(terminal) && refreshed.current !== jobId) {
+      refreshed.current = jobId
+      // A concurrent HISTORY job may have won the active slot when a DAILY job was requested.
+      // Once it is terminal, permit a single new DAILY request for that target.
+      if (job.data?.kind === 'HISTORY' && current?.targetSession) requested.current.delete(`daily:${current.targetSession}`)
+      void client.invalidateQueries({ queryKey: ['analysis', stock.id] })
+      void client.invalidateQueries({ queryKey: ['market-freshness', stock.id] })
+    }
+  }, [terminal, jobId, client, stock.id, job.data?.kind, current?.targetSession])
+  if (status.isError || coverage.isError) return <p className="muted small">Automatic freshness status unavailable. Stored charts and manual controls remain available.</p>
+  if (!enabled) return empty ? <p className="muted small">Automatic history is disabled or unavailable. Use manual history controls.</p> : null
+  if (!current) return <p className="muted small">Checking stored data…</p>
+  const descriptions = {
+    SESSION_UNCONFIRMED: 'Session present; post-close refresh not yet recorded',
+    NO_DATA: 'No stored candles', STALE: 'Verified session is missing', SESSION_PRESENT: 'Latest verified session is present; finality and completeness not certified',
+    LIMITED_HISTORY: 'Latest verified session present; fewer than 100 stored bars. Use historical backfill if more history exists.',
+    CALENDAR_UNKNOWN: 'No recent verified exchange session; freshness unknown', INTRADAY_UNVERIFIED: 'Intraday coverage not verified; use manual sync if needed',
+  }
+  return <div className="notice" role="status"><div><strong>{descriptions[current.state]}</strong><p className="small">Last stored: {dateTime(current.latestStored)} · Verified daily target: {current.targetSession ?? 'unknown'}.</p>
+    {!current.eligible && <p className="small">Automatic requests blocked for this instrument. Check lifecycle review in Data management.</p>}
+    {request.isError && <ErrorState error={request.error}/>}
+    {job.isError && <ErrorState error={job.error} retry={() => void job.refetch()}/>}
+    {request.isPending && <p className="small">Requesting background update…</p>}
+    {job.data && <p className="small">Job #{job.data.id} · {job.data.kind} · <strong>{job.data.status}</strong> · attempt {job.data.attempts}/3. {activeJob(job.data.status) ? 'Cached data remains available.' : job.data.status === 'COMPLETED' ? `${job.data.candlesFetched ?? 0} candles fetched; refreshing chart.` : 'Review Data management before retrying.'}</p>}
+  </div></div>
 }

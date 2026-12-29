@@ -15,3 +15,5 @@ Release requires threat model, negative security tests, dependency findings tria
 ## Implemented local safeguards in V4 slice
 
 Loopback host/origin/fetch-site guard for API, no forwarded-header trust, no-store/nosniff, approved HTTPS SmartAPI origin in Spring configuration, raw upstream body debug output removed, legacy TOTP print removed, generic provider errors, login cooldown, opt-in automation and persisted historical attempt cap. These intentionally tighten behavior without changing successful response payloads. Local CLI without Origin remains supported. No user authentication, role checks, public CSRF/session controls, quote quota or distributed security certification yet. Keep local only.
+
+Phase 18: remote snapshot URL fixed to documented HTTPS endpoint, no redirects/credentials, bounded compressed/decoded size, timeouts and validation. Latest snapshot review blocks new broker requests for flagged stock IDs (manual sync/backfill/quote and background jobs); no automatic identity remap/deletion. Review evidence is not authoritative identity verification. Single-instance and local-only restrictions remain; do not bypass review or expose APIs publicly.

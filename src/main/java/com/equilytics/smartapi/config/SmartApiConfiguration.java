@@ -182,13 +182,15 @@ public class SmartApiConfiguration {
             StockService stockService,
             MarketDataService marketDataService,
             CandleProvider candleProvider,
-            Clock clock) {
+            Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.equilytics.marketdata.jobs.InstrumentIdentityGuard> identityGuard) {
 
         return new MarketDataSyncService(
                 stockService,
                 marketDataService,
                 candleProvider,
-                clock
+                clock,
+                stock -> identityGuard.ifAvailable(guard -> guard.requireVerified(stock))
         );
     }
 }

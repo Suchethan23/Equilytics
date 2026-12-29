@@ -21,13 +21,26 @@ public class StockQuoteController {
 
     private final StockService stockService;
     private final SmartApiQuoteClient quoteClient;
+    private final java.util.function.Consumer<Stock> identityCheck;
 
     public StockQuoteController(
             StockService stockService,
             SmartApiQuoteClient quoteClient) {
 
+        this(stockService,quoteClient,stock -> {});
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public StockQuoteController(StockService stockService, SmartApiQuoteClient quoteClient,
+            org.springframework.beans.factory.ObjectProvider<com.equilytics.marketdata.jobs.InstrumentIdentityGuard> identityGuard) {
+        this(stockService,quoteClient,stock -> identityGuard.ifAvailable(guard -> guard.requireVerified(stock)));
+    }
+
+    private StockQuoteController(StockService stockService, SmartApiQuoteClient quoteClient,
+                                 java.util.function.Consumer<Stock> identityCheck) {
         this.stockService = stockService;
         this.quoteClient = quoteClient;
+        this.identityCheck = identityCheck;
     }
 
     @GetMapping
@@ -52,6 +65,7 @@ public class StockQuoteController {
             );
         }
 
+        identityCheck.accept(stock);
         return quoteClient.getQuote(
                 stock.getExchange().name(),
                 symbolToken

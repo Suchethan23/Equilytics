@@ -14,3 +14,5 @@ Baseline: 238 backend tests passed on 2026-12-28; rerun after every change. H2 t
 Use dedicated disposable PostgreSQL DB or Testcontainers when Docker available. Never point tests at real Equilytics DB. Use fake provider and Telegram adapters; live smoke tests explicit, bounded and separate. Do not add credentials to CI. Test negative paths and preserve regression suite. Record command, commit, results, failures and untested scope.
 
 Local baseline: `scripts/check-baseline.ps1` (requires installed frontend dependencies; no installs or external broker calls intended). Review test profile before running. CI design follows audit; do not assume current remote platform.
+
+Phase 18: `PostgresJobStoreTest` now exercises concurrent enqueue/claim/budget reservation, simulated recovery/stale attempt fencing, budget deferral, V1–V5, JDBC upsert, freshness and identity guard in a random schema of dedicated local `equilytics_test`. Follow PHASE_18.md. This is not actual process-crash or distributed certification. Add live pilot and browser checks separately; no broker calls in automated tests.

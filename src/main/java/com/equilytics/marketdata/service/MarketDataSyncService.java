@@ -25,6 +25,7 @@ public class MarketDataSyncService {
     private final MarketDataService marketDataService;
     private final CandleProvider candleProvider;
     private final Clock clock;
+    private final java.util.function.Consumer<Stock> identityCheck;
 
     public MarketDataSyncService(
             StockService stockService,
@@ -32,6 +33,13 @@ public class MarketDataSyncService {
             CandleProvider candleProvider,
             Clock clock) {
 
+        this(stockService,marketDataService,candleProvider,clock,stock -> {});
+    }
+
+    public MarketDataSyncService(StockService stockService, MarketDataService marketDataService,
+                                 CandleProvider candleProvider, Clock clock,
+                                 java.util.function.Consumer<Stock> identityCheck) {
+        this.identityCheck = java.util.Objects.requireNonNull(identityCheck);
         this.stockService = stockService;
         this.marketDataService = marketDataService;
         this.candleProvider = candleProvider;
@@ -162,6 +170,7 @@ public class MarketDataSyncService {
                     "Stock is inactive: " + stock.getSymbol());
         }
 
+        identityCheck.accept(stock);
         return stock;
     }
 
