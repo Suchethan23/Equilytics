@@ -26,3 +26,6 @@ Phase 19B.2 gate: expect 258 backend tests, including three isolated PostgreSQL 
 The baseline script now runs standalone Java 21 NSE file adapter checks. PostgresPreparedFeedTest runs the actual psql orchestration against a random schema in equilytics_test, verifies dry-run rollback, invalid mapping rollback, commit and duplicate rejection. Requires psql 18, optionally EQ_PG_TEST_PSQL. No real data in fixtures.
 
 Consolidated baseline requires dedicated local equilytics_test credentials (no silent integration skip). Added synthetic reference/calendar checks and psql transaction integration method for V9 enrichment and V6 calendar import. No licensed fixtures committed.
+
+## v0.5.0 candidate gate
+Run all previous checks plus AccountRulesTest and PostgresWorkspaceSecurityTest in isolated PostgreSQL; expected 264 JUnit tests, six PostgreSQL test methods, 42 standalone checks, seven frontend tests, both builds. No skipped tests. Manual two-account browser verification, CSRF, session revocation, default shared-data deny and admin route isolation before release. See V0_5_0_VERIFICATION.md.

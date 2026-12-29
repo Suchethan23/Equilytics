@@ -44,3 +44,6 @@ Phase 19B.2 adds V8 confirmation evidence and an offline transactional operator 
 The v0.4.0 candidate adds an offline Java 21 source-format adapter and trusted local psql orchestration of the existing V7/V8 contracts. No new runtime service, API, schema, dependencies or analytics logic. Future streaming remains an additive provider adapter and authorized backend gateway.
 
 The consolidated v0.4.0 candidate adds offline NSE reference matching and calendar drafts, reviewed V9 metadata enrichment with old/new audit, and a V6 reviewed calendar wrapper. No runtime/API or indicator changes; no automatic identity approval or website collection.
+
+## v0.5.0 candidate extension
+Add account module with Spring Security, server-side sessions, JDBC account/ownership services and protected React routes. Shared market storage unchanged; no per-user candle duplication. Local guard remains. See ADR 0005 and V0_5_0.md.

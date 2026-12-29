@@ -11,6 +11,7 @@ import java.util.Set;
 
 /** Defense in depth for the unauthenticated local workspace; not a replacement for user authentication. */
 @Component
+@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 public class LocalApiGuard extends OncePerRequestFilter {
     private static final Set<String> HOSTS=Set.of("localhost:8080","127.0.0.1:8080","localhost","127.0.0.1");
     private static final Set<String> ORIGINS=Set.of("http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173","http://localhost:8080","http://127.0.0.1:8080");

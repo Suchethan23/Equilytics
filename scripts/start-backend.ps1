@@ -5,19 +5,23 @@ param(
     [string]$JavaHome = (Join-Path $HOME '.jdks\openjdk-21.0.2'),
     [string]$Psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe',
     [ValidateRange(1,100)][int]$HistoryBudget = 100,
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$BootstrapAdmin,
+    [switch]$SharedMarketData,
+    [switch]$EnableRegistration
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows DPAPI is required.' }
+if ($BootstrapAdmin -and ($Mode -ne 'ReadOnly' -or $CheckOnly -or $SharedMarketData -or $EnableRegistration)) { throw 'Bootstrap requires ReadOnly mode without CheckOnly, SharedMarketData or EnableRegistration.' }
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $env:LOCALAPPDATA 'Equilytics\secrets'
 $allSecrets = @('DB_PASSWORD','ANGEL_API_KEY','ANGEL_CLIENT_CODE','ANGEL_PIN','ANGEL_TOTP_SECRET')
 $required = @('DB_PASSWORD')
 if ($Mode -ne 'ReadOnly') { $required = $allSecrets }
 # Refuse known Spring overrides rather than silently start with unexpected configuration.
-$overrides = @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_(DATASOURCE|FLYWAY|PROFILES|CONFIG|APPLICATION_JSON)|SMARTAPI_|EQUILYTICS_ENGINE_|SERVER_)' })
+$overrides = @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_(DATASOURCE|FLYWAY|PROFILES|CONFIG|APPLICATION_JSON)|SMARTAPI_|EQUILYTICS_ENGINE_|EQUILYTICS_ACCOUNTS_|SERVER_|EQ_BOOTSTRAP_|EQ_SHARED_MARKET_DATA_|EQ_REGISTRATION_)' })
 if ($overrides.Count -gt 0) { throw ('Review/remove configuration overrides first: ' + (($overrides | Select-Object -ExpandProperty Name) -join ', ')) }
-$names = $allSecrets + @('JAVA_HOME','Path','DB_URL','DB_USERNAME','PGPASSWORD','ANGEL_ENABLED','MARKET_ENGINE_ENABLED','MARKET_DAILY_ENABLED','MARKET_MASTER_ENABLED','MARKET_MASTER_REMOTE_ENABLED','MARKET_EXCHANGES','MARKET_HISTORY_REQUEST_BUDGET')
+$names = $allSecrets + @('JAVA_HOME','Path','DB_URL','DB_USERNAME','PGPASSWORD','ANGEL_ENABLED','MARKET_ENGINE_ENABLED','MARKET_DAILY_ENABLED','MARKET_MASTER_ENABLED','MARKET_MASTER_REMOTE_ENABLED','MARKET_EXCHANGES','MARKET_HISTORY_REQUEST_BUDGET','EQ_BOOTSTRAP_EMAIL','EQ_BOOTSTRAP_NAME','EQ_BOOTSTRAP_PASSWORD','EQ_SHARED_MARKET_DATA_ENABLED','EQ_REGISTRATION_ENABLED')
 $old = @{}
 foreach ($key in $names) { $old[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
 Push-Location $root
@@ -61,6 +65,27 @@ try {
     if (!$CheckOnly) {
         $listeners = @(Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue)
         if ($listeners.Count -gt 0) { throw 'Port 8080 is already in use. Stop the identified application before starting Equilytics.' }
+        $env:EQ_SHARED_MARKET_DATA_ENABLED = if ($SharedMarketData) { 'true' } else { 'false' }
+        $env:EQ_REGISTRATION_ENABLED = if ($EnableRegistration) { 'true' } else { 'false' }
+        if ($BootstrapAdmin) {
+            $env:EQ_BOOTSTRAP_EMAIL = Read-Host 'First administrator email'
+            $env:EQ_BOOTSTRAP_NAME = Read-Host 'Administrator display name'
+            $adminSecret = $null
+            $adminConfirm = $null
+            try {
+                $adminSecret = Read-Host 'Administrator password (12 characters minimum, 72 UTF-8 bytes maximum)' -AsSecureString
+                $adminConfirm = Read-Host 'Confirm administrator password' -AsSecureString
+                $first = [System.Net.NetworkCredential]::new('', $adminSecret).Password
+                $second = [System.Net.NetworkCredential]::new('', $adminConfirm).Password
+                if (![string]::Equals($first, $second, [StringComparison]::Ordinal)) { throw 'Password confirmation did not match.' }
+                $env:EQ_BOOTSTRAP_PASSWORD = $first
+            } finally {
+                if ($null -ne $adminSecret) { $adminSecret.Dispose() }
+                if ($null -ne $adminConfirm) { $adminConfirm.Dispose() }
+                Remove-Variable adminSecret,adminConfirm,first,second -ErrorAction SilentlyContinue
+            }
+            Write-Host 'One-time bootstrap: stop backend after successful startup, then restart without BootstrapAdmin.'
+        }
         & '.\mvnw.cmd' spring-boot:run
         if ($LASTEXITCODE -ne 0) { throw "Backend exited with code $LASTEXITCODE" }
     }

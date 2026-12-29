@@ -47,3 +47,8 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - Additive V9 enrichment audit; fill missing ISIN and symbol-placeholder company names only, with transactional stale-identity checks.
 - Expanded standalone and isolated PostgreSQL tests; no new runtime dependencies or API changes.
 - Authorized automatic delivery and unattended market-wide ingestion remain blocked.
+
+## v0.5.0 candidate (unverified locally)
+- Add Spring Security, local first-admin bootstrap, account provisioning, session/CSRF controls and role-based API access.
+- Add V10 private watchlists, account preferences and audit tables.
+- Add authenticated React workspace and protected operations. Existing market automation gates remain open.

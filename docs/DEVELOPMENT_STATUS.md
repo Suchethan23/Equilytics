@@ -42,3 +42,8 @@ Owner v0.3.2 verification: 255 backend tests, 7 frontend tests, two PostgreSQL i
 v0.4.0 candidate uses actual v0.3.3 source. NSE security-wise report adapter validated 2,833 EQ records of 3,608. 17 standalone checks and seven frontend tests passed; TypeScript passed. Full Maven/PG/Windows and Vite build remain pending. No real data imported. See V0_4_0_VERIFICATION.md.
 
 Consolidated v0.4.0 candidate continuation: owner verified V8 startup, 14 tables, 2,879 stocks, 3,717 candles, 16 reviews and zero bulk receipts; local report validation/hash passed. Reference CSV 2,666 securities; 2,461 EQ symbol overlap with daily report. New offline planner, calendar draft, reviewed V9 enrichment and calendar import wrappers implemented; see V0_4_0_VERIFICATION.md for actual checks. Authorized source, historical identity, finality, correction and unattended acquisition/recovery remain open.
+
+## v0.5.0 candidate
+Baseline 96c8857 v0.4.0-rc.1; 309 prior automated checks passed. Account module, protected UI and V10 implemented; local full regression/security verification pending. See V0_5_0_VERIFICATION.md for actual checks and blockers. v0.4.0 unattended acquisition, correction, identity and recovery gates remain open. No final tag or production deployment.
+
+Owner verified V10 test migrations and targeted MVC security test after test-only fixes. Main administrator exists; local password comparison returned false. Recovery overlay adds offline admin reset and bootstrap confirmation; local full regression and recovery execution pending. No new release tag or migration.

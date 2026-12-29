@@ -1,5 +1,22 @@
 import axios from 'axios'
 export const api = axios.create({ baseURL: '/api', timeout: 30_000, headers: { Accept: 'application/json, application/problem+json' } })
+let expectedUser: number | null = null
+export function setExpectedUser(id: number | null) { expectedUser = id }
+// Same-origin session cookie; CSRF tokens are fetched for each unsafe request and never persisted.
+api.interceptors.request.use(async config => {
+  if (expectedUser !== null && !['/auth/session','/auth/csrf','/auth/login','/auth/register'].includes(config.url ?? '')) config.headers.set('X-Equilytics-User', String(expectedUser))
+  if (!['get', 'head', 'options'].includes((config.method ?? 'get').toLowerCase())) {
+    const { data } = await api.get<{ headerName: string; token: string }>('/auth/csrf')
+    config.headers.set(data.headerName, data.token)
+  }
+  return config
+})
+api.interceptors.response.use(response => response, error => {
+  if (axios.isAxiosError(error) && error.response?.status === 401 && !['/auth/login','/auth/session'].includes(error.config?.url ?? '')) {
+    window.dispatchEvent(new Event('equilytics-session-expired'))
+  }
+  return Promise.reject(error)
+})
 export function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status

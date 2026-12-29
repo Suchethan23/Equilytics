@@ -19,3 +19,6 @@ Phase 19B.2: see [operator-reviewed daily promotion](docs/PHASE_19B2.md) and [ve
 See [file-driven market data guide](docs/V0_4_0.md) and [verification](docs/V0_4_0_VERIFICATION.md). Inspect the NSE report offline; authorized ingestion requires reviewed identity/calendar/finality evidence and local tests. Market-wide automation remains disabled.
 
 The consolidated candidate now includes `plan-nse-session.ps1` and reviewed V9 reference/calendar workflows. See the same v0.4.0 guide; no intermediate release tag or public deployment.
+
+## v0.5.0 candidate — authenticated local workspace
+Login is now required. See [installation and first administrator bootstrap](docs/V0_5_0.md) and [verification](docs/V0_5_0_VERIFICATION.md). Do not expose the application publicly.

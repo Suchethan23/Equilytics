@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Bell, Database, LockKeyhole, Newspaper } from 'lucide-react'
+import { Bell, Database, Newspaper } from 'lucide-react'
 import { market } from '../api/market'
 import { engine } from '../api/engine'
 import { dateTime } from '../utils/format'
@@ -78,10 +78,8 @@ function InstrumentLifecycle() {
 const planned = {
   alerts: { title: 'Telegram alerts', Icon: Bell, text: 'Create user-specific rules for stock, timeframe and strategy changes.', tasks: ['Secure Telegram account linking', 'Persist alert rules and signal events', 'Evaluate completed candles on a schedule', 'Deduplicate and retry notification deliveries'] },
   news: { title: 'News & sentiment', Icon: Newspaper, text: 'Source-backed company news, exchange disclosures and market sentiment.', tasks: ['Licensed news and exchange data sources', 'Company and sector matching', 'Source links and publication times', 'Sentiment classification and corporate actions'] },
-  login: { title: 'User accounts', Icon: LockKeyhole, text: 'Authentication is not implemented in the current Spring Boot backend.', tasks: ['Spring Security authentication', 'Secure password storage and session management', 'User-owned watchlists and alerts', 'Authorization for data-management operations'] },
 }
 export function Planned({ kind }: { kind: keyof typeof planned }) {
   const { title, Icon, text, tasks } = planned[kind]
   return <><div className="page-heading"><div><span className="eyebrow">PRODUCT ROADMAP</span><h1>{title}</h1><p>{text}</p></div><span className="pill">Planned</span></div><Panel title="Backend integration required"><div className="planned-hero"><Icon size={38}/><h3>Not available yet</h3><p>This screen reserves a place in the application. It does not create accounts, collect passwords, send messages or simulate market intelligence.</p></div><div className="steps">{tasks.map((task,i) => <p key={task}><b>{String(i+1).padStart(2,'0')}</b>{task}</p>)}</div><Link className="button" to="/stocks">Return to research</Link></Panel></>
 }
-export function SettingsPage() { return <><div className="page-heading"><div><span className="eyebrow">WORKSPACE</span><h1>Settings</h1><p>Local configuration and integration status.</p></div></div><Panel title="Application configuration"><div className="comparison-list"><div><span>Frontend</span><strong>React + TypeScript</strong></div><div><span>API path</span><strong>/api → localhost:8080</strong></div><div><span>Exchange display timezone</span><strong>Asia/Kolkata</strong></div><div><span>Watchlist storage</span><strong>Local browser</strong></div><div><span>User authentication</span><strong>Not implemented</strong></div><div><span>Telegram / news</span><strong>Not connected</strong></div></div></Panel><Panel title="Security"><p className="muted">Keep this workspace local until Spring Security and authorization are implemented. Configure database and broker credentials only in the backend environment. Never add secrets to frontend variables or source files.</p></Panel></> }

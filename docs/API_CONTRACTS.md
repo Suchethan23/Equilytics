@@ -53,3 +53,12 @@ Phase 19B.2: `GET /api/market-data/daily-finality` (engine enabled, local only) 
 v0.4.0 candidate: no REST contract changes. Offline adapter and psql workflow reuse existing staging/promotion; no public import endpoint. Existing daily coverage and finality API report resulting canonical data after authorized commit.
 
 V9 reference/calendar workflow is local operator CLI/SQL only; no new or changed public REST contracts. Existing coverage/finality/operations endpoints remain unchanged.
+
+## v0.5.0 candidate access and account API
+Existing `/api/stocks` and market payloads are unchanged; authentication now required. Admin-only stock writes, quotes, `/api/instruments/**`, `/api/market-data/**`. USER stored stock/candle/analysis reads require explicit shared-data enablement. Default deny for unknown routes.
+- GET `/api/auth/session`: `{user: Profile|null, registrationEnabled, marketAccess}`; GET `/api/auth/csrf`: `{headerName,token}`. POST `/api/auth/login` form `email,password`; POST `/api/auth/logout`; both 204. POST `/api/auth/register` JSON `email,displayName,password` (default disabled). Unsafe requests require CSRF header from csrf endpoint and session cookie.
+- PUT `/api/me/profile` `{name}`; POST `/api/me/password` `{currentPassword,newPassword}` (204, invalidates sessions). Profile fields `id,email,displayName,role,enabled`; no hashes.
+- GET/POST `/api/me/watchlists` (POST `{name}`); PUT/DELETE `/api/me/watchlists/{id}`; PUT/DELETE `/api/me/watchlists/{id}/stocks/{stock}`. List shape `{id,name,stockIds}`. Ownership from session; other users IDs return 404.
+- GET/PUT `/api/me/preferences`: `{defaultExchange,defaultInterval,indicators}` (existing AnalysisSettings fields).
+- Admin GET `/api/admin/users?after=0` (max 200), POST `/api/admin/users` (`email,displayName,password`), PATCH `/api/admin/users/{id}/enabled` (`enabled`). No role assignment.
+- Frontend sends `X-Equilytics-User` expected account ID to reject stale tab requests; not an auth credential. 401 unauthenticated, 403 forbidden/CSRF, 429 bounded attempt budget, 409 conflicts. See V0_5_0.md.

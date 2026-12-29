@@ -4,12 +4,14 @@ import { Link } from 'react-router-dom'
 import { market } from '../api/market'
 import { defaults, intervals } from '../types/market'
 import type { Interval } from '../types/market'
+import { usePreferences } from '../hooks/auth'
 import { useWatchlist } from '../hooks/watchlist'
 import { Empty, ErrorState, Loading, Panel } from '../components/UI'
 import { dateTime, number } from '../utils/format'
 import { ordered } from '../utils/analytics'
 export function Signals() {
-  const { ids } = useWatchlist(), [interval, setInterval] = useState<Interval>('ONE_DAY'), [enabled, setEnabled] = useState(false)
+  const prefs=usePreferences().data
+  const { ids } = useWatchlist(), [interval, setInterval] = useState<Interval>(prefs?.defaultInterval ?? 'ONE_DAY'), [enabled, setEnabled] = useState(false)
   const stocks = useQuery({ queryKey: ['stocks'], queryFn: ({ signal }) => market.stocks(signal) })
   const saved = (stocks.data ?? []).filter(s => ids.includes(s.id)).slice(0, 20)
   const results = useQueries({ queries: saved.map(s => ({ queryKey: ['analysis', s.id, interval, 1, defaults], queryFn: ({ signal }: { signal: AbortSignal }) => market.analysis(s.id, interval, 1, defaults, signal), enabled })) })

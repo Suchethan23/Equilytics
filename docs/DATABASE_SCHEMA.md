@@ -31,3 +31,6 @@ V8 adds `daily_feed_promotions` (batch PK/FK, reviewer/finality evidence, counts
 v0.4.0 candidate uses V1–V8 unchanged. Existing V7/V8 tables hold normalized hash, raw and mapping hash references, approval and confirmations; no new migration.
 
 V9 `instrument_reference_enrichments`: additive audit table for operator-reviewed metadata updates, with stable stock FK, session, symbol/token, previous/verified ISIN, previous/enriched company name, evidence and timestamp. No existing records rewritten by migration. Only missing ISINs and symbol-placeholder names may be enriched by the new transaction; stale identity or review conflicts reject.
+
+## V10 candidate
+`app_users` (unique normalized email, BCrypt hash, role, enabled, auth_version), `user_watchlists` (owner FK, unique name per owner), `user_watchlist_items` (list/stock composite PK), `user_preferences` (owner PK, validated indicator defaults), `account_audit_events` (actor/subject/event/time). Five new tables; V1–V9 unchanged; no stock/candle rewrite.

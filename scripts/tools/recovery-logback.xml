@@ -1,0 +1,4 @@
+<configuration>
+    <!-- Offline recovery reports only fixed, sanitized messages on the console. -->
+    <root level="OFF"/>
+</configuration>

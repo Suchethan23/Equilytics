@@ -27,3 +27,8 @@ Phase 19B.2: promotion is offline trusted DB operator only, no API. Require inde
 v0.4.0 candidate: bounded strict CSV parsing, explicit dated identity evidence, local encrypted DB credential loading, dry-run default and explicit commit, hash references and existing V7/V8 validation. No licensed data or secrets in Git; no network acquisition or public write endpoint. Evidence authenticity and license are external operator responsibilities.
 
 The v0.4.0 reference/calendar planner exports only local DB metadata in a read-only transaction. Drafts and candidate joins are not verification. Reviewed writes require explicit hash, source evidence, backup, stopped applications and opt-in commit; no provider credentials or network requests. Trusted DB owner can bypass these controls; production role separation remains pending. NSE website automated collection prohibited by published terms; authorized delivery required.
+
+## v0.5.0 candidate security
+Spring Security, BCrypt, session fixation protection, CSRF, local attempt budget, server-side role/ownership enforcement, auth_version revocation. Local HTTP only, HttpOnly SameSite Strict cookie, no JWT in localStorage. Default registration and USER shared data off. Bootstrap one-time process environment, no default credential. See V0_5_0.md for limitations (TLS, recovery, MFA, distributed controls, DB roles, dependency review and runtime testing pending).
+
+Local administrator recovery (v0.5.0 continuation): offline trusted DB-owner operation only; exact password confirmation, BCrypt cost 12, atomic version increment and ADMIN_PASSWORD_RESET audit. No recovery HTTP endpoint. Bootstrap now requires confirmation. Production recovery and MFA remain pending.
