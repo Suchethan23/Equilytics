@@ -10,7 +10,10 @@ param(
     [switch]$SharedMarketData,
     [switch]$EnableRegistration,
     [long]$LivePilotStockId = 0,
-    [string]$LivePilotSessionDate = ''
+    [string]$LivePilotSessionDate = '',
+    [switch]$EnableStrategyMonitor,
+    [long]$TelegramAdminId = 0,
+    [string]$TelegramPrivateChatId = ''
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows DPAPI is required.' }
@@ -19,15 +22,20 @@ if ($LivePilotStockId -ne 0 -or $LivePilotSessionDate -ne '') {
     if ($Mode -ne 'History' -or $BootstrapAdmin -or $CheckOnly -or $LivePilotStockId -le 0 -or $LivePilotSessionDate -notmatch '^\d{4}-\d{2}-\d{2}$') { throw 'Live pilot requires History mode, positive stock ID and an explicit verified session date.' }
     $null = [datetime]::ParseExact($LivePilotSessionDate,'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
 }
+if ($EnableStrategyMonitor -and ($BootstrapAdmin -or $CheckOnly)) { throw 'Strategy monitoring requires normal startup.' }
+if ($TelegramAdminId -ne 0 -or $TelegramPrivateChatId -ne '') {
+    if (!$EnableStrategyMonitor -or $TelegramAdminId -le 0 -or $TelegramPrivateChatId -notmatch '^[1-9][0-9]{0,18}$') { throw 'Telegram requires monitoring, an explicit admin ID and a positive private chat ID.' }
+}
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $env:LOCALAPPDATA 'Equilytics\secrets'
-$allSecrets = @('DB_PASSWORD','ANGEL_API_KEY','ANGEL_CLIENT_CODE','ANGEL_PIN','ANGEL_TOTP_SECRET')
+$allSecrets = @('DB_PASSWORD','ANGEL_API_KEY','ANGEL_CLIENT_CODE','ANGEL_PIN','ANGEL_TOTP_SECRET','EQ_STRATEGY_TELEGRAM_TOKEN')
 $required = @('DB_PASSWORD')
-if ($Mode -ne 'ReadOnly') { $required = $allSecrets }
+if ($Mode -ne 'ReadOnly') { $required = @('DB_PASSWORD','ANGEL_API_KEY','ANGEL_CLIENT_CODE','ANGEL_PIN','ANGEL_TOTP_SECRET') }
+if ($TelegramAdminId -gt 0) { $required += 'EQ_STRATEGY_TELEGRAM_TOKEN' }
 # Refuse known Spring overrides rather than silently start with unexpected configuration.
-$overrides = @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_(DATASOURCE|FLYWAY|PROFILES|CONFIG|APPLICATION_JSON)|SMARTAPI_|EQUILYTICS_ENGINE_|EQUILYTICS_ACCOUNTS_|EQUILYTICS_LIVE_|EQ_LIVE_|SERVER_|EQ_BOOTSTRAP_|EQ_SHARED_MARKET_DATA_|EQ_REGISTRATION_)' })
+$overrides = @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_(DATASOURCE|FLYWAY|PROFILES|CONFIG|APPLICATION_JSON)|SMARTAPI_|EQUILYTICS_ENGINE_|EQUILYTICS_ACCOUNTS_|EQUILYTICS_LIVE_|EQ_LIVE_|EQUILYTICS_STRATEGY_|EQ_STRATEGY_|SERVER_|EQ_BOOTSTRAP_|EQ_SHARED_MARKET_DATA_|EQ_REGISTRATION_)' })
 if ($overrides.Count -gt 0) { throw ('Review/remove configuration overrides first: ' + (($overrides | Select-Object -ExpandProperty Name) -join ', ')) }
-$names = $allSecrets + @('JAVA_HOME','Path','DB_URL','DB_USERNAME','PGPASSWORD','ANGEL_ENABLED','MARKET_ENGINE_ENABLED','MARKET_DAILY_ENABLED','MARKET_MASTER_ENABLED','MARKET_MASTER_REMOTE_ENABLED','MARKET_EXCHANGES','MARKET_HISTORY_REQUEST_BUDGET','EQ_BOOTSTRAP_EMAIL','EQ_BOOTSTRAP_NAME','EQ_BOOTSTRAP_PASSWORD','EQ_SHARED_MARKET_DATA_ENABLED','EQ_REGISTRATION_ENABLED','EQ_LIVE_ENABLED','EQ_LIVE_STOCK_ID','EQ_LIVE_SESSION_DATE')
+$names = $allSecrets + @('JAVA_HOME','Path','DB_URL','DB_USERNAME','PGPASSWORD','ANGEL_ENABLED','MARKET_ENGINE_ENABLED','MARKET_DAILY_ENABLED','MARKET_MASTER_ENABLED','MARKET_MASTER_REMOTE_ENABLED','MARKET_EXCHANGES','MARKET_HISTORY_REQUEST_BUDGET','EQ_BOOTSTRAP_EMAIL','EQ_BOOTSTRAP_NAME','EQ_BOOTSTRAP_PASSWORD','EQ_SHARED_MARKET_DATA_ENABLED','EQ_REGISTRATION_ENABLED','EQ_LIVE_ENABLED','EQ_LIVE_STOCK_ID','EQ_LIVE_SESSION_DATE','EQ_STRATEGY_MONITOR_ENABLED','EQ_STRATEGY_TELEGRAM_ENABLED','EQ_STRATEGY_TELEGRAM_ADMIN_ID','EQ_STRATEGY_TELEGRAM_CHAT')
 $old = @{}
 foreach ($key in $names) { $old[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
 Push-Location $root
@@ -70,6 +78,10 @@ try {
     $env:EQ_LIVE_ENABLED = if ($LivePilotStockId -gt 0) { 'true' } else { 'false' }
     $env:EQ_LIVE_STOCK_ID = "$LivePilotStockId"
     $env:EQ_LIVE_SESSION_DATE = $LivePilotSessionDate
+    $env:EQ_STRATEGY_MONITOR_ENABLED = if ($EnableStrategyMonitor) { 'true' } else { 'false' }
+    $env:EQ_STRATEGY_TELEGRAM_ENABLED = if ($TelegramAdminId -gt 0) { 'true' } else { 'false' }
+    $env:EQ_STRATEGY_TELEGRAM_ADMIN_ID = "$TelegramAdminId"
+    $env:EQ_STRATEGY_TELEGRAM_CHAT = $TelegramPrivateChatId
     Write-Host "Environment validated; mode $Mode; market-wide daily scheduling disabled."
     if (!$CheckOnly) {
         $listeners = @(Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue)

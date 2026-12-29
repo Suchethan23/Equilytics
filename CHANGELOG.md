@@ -56,3 +56,9 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 
 ## v0.6.0 candidate
 Add stored advanced indicators, Bollinger/VWAP overlays, full-screen chart, bounded comparison/screener and disabled-by-default one-instrument SmartAPI LTP pilot. No migration or dependency changes. Full local regression and live verification pending. See docs/V0_6_0.md.
+
+## Unreleased — v0.7.0 candidate
+- Add V11 private strategies and durable signal receipts; four research rules, prior daily gate, bounded next-open backtests and strategy UI.
+- Add opt-in confirmed daily monitor and single-admin Telegram delivery pilot; default off, no automatic ambiguous retries.
+- Restore accidentally replaced v0.6 advanced-analysis security assertion and mirror synthetic stock fixture in test-profile repository; update migration-count assertion.
+- Local full Maven/PG, V11, browser and Telegram transport verification pending.

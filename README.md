@@ -26,3 +26,6 @@ Login is now required. See [installation and first administrator bootstrap](docs
 
 ## v0.6.0 candidate
 See [advanced research and live pilot](docs/V0_6_0.md) and [verification](docs/V0_6_0_VERIFICATION.md). Normal ReadOnly startup keeps live provider disabled. Existing login and database retained.
+
+### v0.7.0 candidate
+See [strategy workspace and rollout](docs/V0_7_0.md) and [verification](docs/V0_7_0_VERIFICATION.md). Backtests use stored observations; automatic confirmed daily monitoring and Telegram are opt-in. No trade execution.

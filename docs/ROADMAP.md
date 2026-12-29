@@ -45,3 +45,6 @@ Local administrator recovery implemented in v0.5.0 continuation; verification pe
 
 
 v0.6.0 candidate: stored advanced indicators, bounded comparison/screener, full-screen chart and one-instrument opt-in LTP pilot. Full live push, gap recovery, confirmed intraday persistence, live indicator/volume processing, market-wide/benchmark analytics and corporate actions remain open. Continue consolidated major milestones; v0.7.0 strategy/Telegram, v0.8.0 intelligence, v0.9.0 BSE/scalability, v1.0.0 production. Do not mark prior automation or production security gates complete.
+
+## v0.7.0 candidate
+Private strategy configurations, four rule families, intraday prior-daily filter, next-open backtests, confirmed daily monitor and single-admin Telegram pilot. Full arbitrary rule builder, portfolio/risk analytics, confirmed intraday alerts, multi-user destination verification, durable delivery retry policy and transport/load verification remain open. v0.8.0 news/sentiment, v0.9.0 BSE/scaling, v1.0.0 production remain planned. Prior automation, security and live-data gates retained.

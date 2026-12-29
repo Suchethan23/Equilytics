@@ -10,3 +10,6 @@ Local-only authenticated workspace; bootstrap administrator as documented in V0_
 
 ## v0.6.0
 No schema/dependency change. Keep loopback only. Normal startup disables live pilot; optional explicit stock/date flags only after authorized regular-session evidence and local verification. Stop backend to stop connection. See V0_6_0.md.
+
+## v0.7.0
+Normal ReadOnly/History startup unchanged; monitoring and Telegram off. Optional `-EnableStrategyMonitor` uses confirmed daily data only. Telegram requires operator-bound admin/private chat and DPAPI token; see V0_7_0.md. Do not enable before local verification and authorization. Backup before V11; do not downgrade applied migrations by editing SQL.

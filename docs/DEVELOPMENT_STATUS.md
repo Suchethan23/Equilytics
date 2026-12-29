@@ -51,3 +51,6 @@ Owner verified V10 test migrations and targeted MVC security test after test-onl
 
 ## v0.6.0 candidate
 Owner supplied committed v0.5.0-rc.1 df84045; owner marked runtime checklist complete. Additive advanced analytics, bounded comparison/screener and one-instrument opt-in LTP pilot implemented. 40 new standalone checks, 42 existing adapter checks, 11 frontend tests and TypeScript passed here. Non-account production Java compiled with prior real libraries. Full Maven/PG/security, Windows scripts, frontend production build and live/browser verification pending. No new migration; V1–V10 preserved. See V0_6_0_VERIFICATION.md. v0.4.0 and v0.5.0 outstanding gates retained.
+
+## v0.7.0 candidate
+Owner archive 7458881 v0.6.0-rc.1; prior owner reported runtime completion. Discovered v0.6 authenticated advanced-analysis assertion accidentally replaced during diagnosis; restore and mirror fixture in test-profile stock repository. Add V11 strategy configs/events, research rules/backtest, confirmed daily monitor, single-admin Telegram pilot and UI. 36 new standalone checks, 82 previous standalone checks, 11 frontend tests and TypeScript passed; non-account Java compiled. Full Maven/PG, V11, Windows, browser, actual transport pending; Vite blocked by missing Linux Rollup. See V0_7_0_VERIFICATION.md. No previous release gates closed.

@@ -33,3 +33,6 @@ Run all previous checks plus AccountRulesTest and PostgresWorkspaceSecurityTest 
 
 ## v0.6.0 candidate checks
 Baseline script adds 40 deterministic standalone research-core checks; existing 42 retained. Frontend suite adds four common-date/custom-range comparison tests. Existing PostgreSQL MVC security test extended for new endpoints; expected 265 backend tests, six PG methods, 82 standalone checks, 11 frontend tests and both builds. No live calls in tests. Actual environment limits and manual acceptance in V0_6_0_VERIFICATION.md.
+
+## v0.7.0
+check-baseline.ps1 includes 36 StrategyCore checks; existing PG security test expanded for V11 ownership, CSRF, backtest, confirmed synthetic transition and dedup. Restored v0.6 assertion with matching in-memory fixture. No real Telegram or broker calls in tests. Full local suite, V11 and browser verification required. See V0_7_0_VERIFICATION.md.

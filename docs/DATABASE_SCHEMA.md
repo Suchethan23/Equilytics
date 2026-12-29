@@ -34,3 +34,6 @@ V9 `instrument_reference_enrichments`: additive audit table for operator-reviewe
 
 ## V10 candidate
 `app_users` (unique normalized email, BCrypt hash, role, enabled, auth_version), `user_watchlists` (owner FK, unique name per owner), `user_watchlist_items` (list/stock composite PK), `user_preferences` (owner PK, validated indicator defaults), `account_audit_events` (actor/subject/event/time). Five new tables; V1–V9 unchanged; no stock/candle rewrite.
+
+## V11 strategy workspaces
+`user_strategies`: owner FK, stock FK, immutable rule config, monitor flag and last evaluated session/state. Unique owner/name. `strategy_signal_events`: strategy FK, unique strategy/session, previous/new state, delivery status/route fingerprint/timestamps. Owner deletion or explicit strategy deletion cascades private records only. No existing table changes or backfill. V1–V10 immutable. Expected 22 tables after V11 given prior 20-table baseline.

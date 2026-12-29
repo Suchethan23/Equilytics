@@ -36,3 +36,6 @@ Local administrator recovery (v0.5.0 continuation): offline trusted DB-owner ope
 
 ## v0.6.0 pilot controls
 New stored analytics follows existing read entitlement; live snapshots ADMIN only under existing market-data matcher and per-request revocation. No public subscription endpoint. Fixed TLS provider origin, credentials only in backend headers, no raw provider error logs, one explicit stock/date, calendar/identity gate, bounded frames/retries/retention. Default off and excluded from test profile. No live activation without permissions and operator verification. Production security and live transport integration tests remain open.
+
+## v0.7.0
+Private strategy endpoints reuse session/CSRF/expected-user guard and explicit shared-market entitlement; ownership in SQL. No user-supplied owner or destination. Telegram opt-in only for operator-selected enabled admin/private chat, DPAPI token, fixed HTTPS origin, no redirects or raw logs, fingerprint binding, durable claim and no ambiguous resend. No live broker calls or orders. Confirmed daily monitoring fails closed on missing calendar/identity/finality. Local-only; no production deployment certification.

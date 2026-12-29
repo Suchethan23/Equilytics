@@ -5,6 +5,7 @@ import { useAuth, usePreferences } from './hooks/auth'
 import { WatchlistProvider } from './components/WatchlistProvider'
 import { LoginPage, AccountPage, PreferencesPage, AdminUsers } from './pages/Accounts'
 import { ErrorState, Loading } from './components/UI'
+const Strategies = lazy(() => import('./pages/Strategies').then(m => ({ default: m.StrategiesPage })))
 const Research = lazy(() => import('./pages/Research').then(m => ({ default: m.ResearchPage })))
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
 const Stocks = lazy(() => import('./pages/Stocks').then(m => ({ default: m.Stocks })))
@@ -25,7 +26,7 @@ function Workspace() {
   return <WatchlistProvider><Routes><Route element={<Shell/>}>
     <Route index element={market?<Dashboard/>:<AccountPage/>}/><Route path="stocks" element={market?<Stocks key="explorer"/>:<Blocked/>}/><Route path="stocks/:id" element={market?<StockDetails/>:<Blocked/>}/>
     <Route path="watchlist" element={<Stocks key="watchlist" watchlist/>}/><Route path="data" element={admin?<DataManagement/>:<Blocked/>}/><Route path="settings" element={<PreferencesPage/>}/>
-    <Route path="research" element={market?<Research/>:<Blocked/>}/><Route path="signals" element={market?<Signals/>:<Blocked/>}/><Route path="alerts" element={<Planned kind="alerts"/>}/><Route path="news" element={<Planned kind="news"/>}/><Route path="login" element={<AccountPage/>}/>
+    <Route path="research" element={market?<Research/>:<Blocked/>}/><Route path="signals" element={market?<Signals/>:<Blocked/>}/><Route path="alerts" element={market?<Strategies/>:<Blocked/>}/><Route path="news" element={<Planned kind="news"/>}/><Route path="login" element={<AccountPage/>}/>
     <Route path="admin/users" element={admin?<AdminUsers/>:<Blocked/>}/>
     <Route path="*" element={<div className="state">Page not found. <Link className="button" to="/">Go home</Link></div>}/>
   </Route></Routes></WatchlistProvider>

@@ -51,3 +51,6 @@ Add account module with Spring Security, server-side sessions, JDBC account/owne
 
 ## v0.6.0 candidate extension
 Add AdvancedAnalytics read-only service and controller on existing analysis results, provider-independent LivePriceSource and SmartAPI LTP pilot adapter. No change to canonical CandleProvider, storage, existing analysis formulas or account services. Existing session/role/local guard protects snapshots. Browser polls local backend only; future push gateway and confirmed candle reconciliation pending. See ADR 0006.
+
+## v0.7.0 candidate
+Add strategy module (pure rules/backtest, bounded JDBC read model, private strategy service, optional scheduled monitor/delivery). Reuse existing indicators, account session/ownership and V8 finality; no canonical writes or provider calls from research. V11 adds private configs and transition receipts. See ADR 0007.

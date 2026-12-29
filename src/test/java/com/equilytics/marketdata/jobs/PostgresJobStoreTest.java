@@ -62,7 +62,7 @@ class PostgresJobStoreTest {
             assertTrue(store.claim().isEmpty());
             // Retire the simulated deferred job so the freshness request can create its own target.
             jdbc.update("UPDATE market_data_jobs SET status='SUPERSEDED' WHERE id=?",daily.id());
-            assertEquals(10,jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",Integer.class));
+            assertEquals(11,jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",Integer.class));
             // Exercise real JDBC upsert, daily freshness and lifecycle guard in the same isolated schema.
             var repo=new com.equilytics.marketdata.repository.JdbcCandleRepository(jdbc);
             var memory=new com.equilytics.stock.repository.InMemoryStockRepository();

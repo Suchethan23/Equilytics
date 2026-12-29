@@ -68,3 +68,11 @@ Existing `/api/stocks` and market payloads are unchanged; authentication now req
 `GET /api/stocks/{stockId}/advanced-analysis?interval=ONE_DAY&limit=250` (limit 1–1000): `{points:[{timestamp,bollingerMiddle,bollingerUpper,bollingerLower,adx,stochasticRsi,obv,observedVwap,relativeVolume}],unfinishedBarExcluded}`; oldest first, nullable unavailable metrics, same ADMIN/shared-data USER access as existing analysis. Fixed periods and observed VWAP semantics in V0_6_0.md.
 
 `GET /api/market-data/live/{id}`: ADMIN only; `{state,lastTick,bars:[{timestamp,open,high,low,close}]}`. Disabled/unselected/blocked/disconnected returns empty bars; stale explicitly marked; no volume, no canonical candle or signal semantics. Read only, no subscription side effects. No existing payload changes.
+
+## v0.7.0 additive private strategy endpoints
+All under `/api/me/strategies`, authenticated owner from session, existing ADMIN/shared-market-data entitlement, CSRF for writes. No user ID or recipient supplied by client.
+- GET list; POST `{name,stockId,interval,config:{rule,emaPeriod,rsiFloor,dailyGate,costBps}}` (201). Saved shape adds `id,monitorEnabled,lastSession,lastState`. Rules SUPERTREND, EMA_RSI, MACD_ADX, BOLLINGER_VOLUME. Max 20/account; duplicate name 409.
+- DELETE `/{id}` (204; removes own events, 409 if sending); PUT `/{id}/monitor` `{enabled}` (daily only).
+- GET `/{id}/backtest?limit=250` (50–1000): `{confirmedObservations,dataQuality,result:{observations,knownSignals,returnPct,maxDrawdownPct,closedTrades,winRatePct,profitFactor,openPosition,trades,equity,decisions}}`. Confirmation count includes warm-up. Trade `{entry,exit,entryPrice,exitPrice,returnPct}`, equity `{time,value}`, decision `{time,state}`. Research only; no provider calls or writes.
+- POST `/{id}/evaluate`: `{status,session,state}`; DISABLED, WAITING_FOR_CONFIRMED_HISTORY, INSUFFICIENT_INDICATORS, ALREADY_EVALUATED, BASELINE_ESTABLISHED, UNCHANGED, TRANSITION_RECORDED.
+- GET `/events`: latest 100 own `{id,strategyId,name,sessionDate,previousState,state,deliveryStatus}`. Delivery states LOCAL_ONLY/PENDING/SENDING/SENT/FAILED/UNKNOWN/EXPIRED. No token, route fingerprint or destination exposed. Other owners' IDs 404. Existing APIs unchanged.

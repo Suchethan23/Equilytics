@@ -29,6 +29,8 @@ try {
         Invoke-Checked 'java' @('-cp',$toolClasses,'NseReferencePlanTest')
         Invoke-Checked 'javac' @('-d',$toolClasses,'src/main/java/com/equilytics/analysis/strategy/Signal.java','src/main/java/com/equilytics/analysis/service/AnalysisPoint.java','src/main/java/com/equilytics/analysis/service/AdvancedAnalytics.java','src/main/java/com/equilytics/marketdata/live/ObservedBars.java','src/main/java/com/equilytics/smartapi/live/LtpPacket.java','scripts/tools/ResearchCoreTest.java')
         Invoke-Checked 'java' @('-cp',$toolClasses,'ResearchCoreTest')
+        Invoke-Checked 'javac' @('-cp',$toolClasses,'-d',$toolClasses,'src/main/java/com/equilytics/analysis/indicator/Atr.java','src/main/java/com/equilytics/analysis/indicator/Ema.java','src/main/java/com/equilytics/analysis/indicator/Rsi.java','src/main/java/com/equilytics/analysis/indicator/Macd.java','src/main/java/com/equilytics/analysis/indicator/MacdResult.java','src/main/java/com/equilytics/analysis/indicator/Supertrend.java','src/main/java/com/equilytics/analysis/indicator/SupertrendResult.java','src/main/java/com/equilytics/strategy/StrategyCore.java','scripts/tools/StrategyCoreTest.java')
+        Invoke-Checked 'java' @('-cp',$toolClasses,'StrategyCoreTest')
     } finally { Remove-Item -LiteralPath $toolClasses -Recurse -Force }
     Invoke-Checked '.\mvnw.cmd' @('clean','package')
     Push-Location (Join-Path $root 'frontend')

@@ -5,14 +5,14 @@ import { useAuth } from '../hooks/auth'
 const nav = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard }, { to: '/stocks', label: 'Stock explorer', Icon: Search },
   { to: '/research', label: 'Compare & screen', Icon: ChartCandlestick }, { to: '/watchlist', label: 'Watchlist', Icon: Star }, { to: '/signals', label: 'Signals', Icon: Activity },
-  { to: '/alerts', label: 'Alerts', Icon: Bell }, { to: '/news', label: 'News & sentiment', Icon: Newspaper },
+  { to: '/alerts', label: 'Strategies & alerts', Icon: Bell }, { to: '/news', label: 'News & sentiment', Icon: Newspaper },
   { to: '/data', label: 'Data management', Icon: Database }, { to: '/settings', label: 'Settings', Icon: Settings },
 ]
 export function Shell() {
   const [open, setOpen] = useState(false), [search, setSearch] = useState('')
   const navigate = useNavigate()
   const { session } = useAuth(), admin = session.user?.role === 'ADMIN'
-  const visible = nav.filter(n => (n.to !== '/data' || admin) && (session.marketAccess || !['/stocks','/signals','/research'].includes(n.to)))
+  const visible = nav.filter(n => (n.to !== '/data' || admin) && (session.marketAccess || !['/stocks','/signals','/research','/alerts'].includes(n.to)))
   return <div className="shell">
     {open && <button className="mobile-overlay" aria-label="Close menu" onClick={() => setOpen(false)}/>}
     <aside className={`sidebar ${open ? 'open' : ''}`}>
