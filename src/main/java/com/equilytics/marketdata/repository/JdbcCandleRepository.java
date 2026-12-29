@@ -1,6 +1,8 @@
 package com.equilytics.marketdata.repository;
 
 import com.equilytics.marketdata.entity.Candle;
+import com.equilytics.common.exception.ConfirmedCandleConflictException;
+import org.springframework.dao.DataAccessException;
 import com.equilytics.marketdata.entity.CandleInterval;
 
 import org.springframework.context.annotation.Profile;
@@ -104,31 +106,37 @@ public class JdbcCandleRepository
                     volume = EXCLUDED.volume
                 """;
 
-        jdbcTemplate.batchUpdate(
-                sql,
-                unique.values(),
-                BATCH_SIZE,
-                (ps, candle) -> {
+        try {
+            jdbcTemplate.batchUpdate(
+                    sql,
+                    unique.values(),
+                    BATCH_SIZE,
+                    (ps, candle) -> {
 
-                    ps.setLong(1, candle.stockId());
+                        ps.setLong(1, candle.stockId());
 
-                    ps.setString(
-                            2,
-                            candle.interval().name()
-                    );
+                        ps.setString(
+                                2,
+                                candle.interval().name()
+                        );
 
-                    ps.setObject(
-                            3,
-                            toUtc(candle.timestamp())
-                    );
+                        ps.setObject(
+                                3,
+                                toUtc(candle.timestamp())
+                        );
 
-                    ps.setBigDecimal(4, candle.open());
-                    ps.setBigDecimal(5, candle.high());
-                    ps.setBigDecimal(6, candle.low());
-                    ps.setBigDecimal(7, candle.close());
-                    ps.setLong(8, candle.volume());
-                }
-        );
+                        ps.setBigDecimal(4, candle.open());
+                        ps.setBigDecimal(5, candle.high());
+                        ps.setBigDecimal(6, candle.low());
+                        ps.setBigDecimal(7, candle.close());
+                        ps.setLong(8, candle.volume());
+                    }
+            );
+        } catch (DataAccessException ex) {
+            if (ConfirmedCandleConflictException.isDatabaseConflict(ex))
+                throw new ConfirmedCandleConflictException(ex);
+            throw ex;
+        }
     }
 
     // Retrieve candles within a date range

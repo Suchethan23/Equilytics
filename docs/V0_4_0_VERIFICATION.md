@@ -1,0 +1,14 @@
+# v0.4.0 consolidated candidate verification (not final)
+
+Owner-reported verification before this continuation: V8 successfully applied; 14 tables, 2,879 stocks, 3,717 candles, 16 lifecycle reviews, zero staged rows/batches/promotions/confirmations. Original Bhavcopy file hash and 2,833 EQ records verified locally. Complete previous V8/candidate regression output not supplied.
+
+Actual checks in isolated Linux environment for this package:
+- Java 21 standalone tools compiled. 17 original adapter checks and 25 new reference/calendar checks passed (42 total). Synthetic cases cover missing/ambiguous identities, invalid checksum, duplicate token, conflicting ISIN, date/series, hash mismatch, reviewed mapping compatibility, unknown special session, calendar format and evidence.
+- Both actual uploaded files parsed; 3,608 report rows, 2,833 EQ, 2,666 reference securities, 2,461 exact EQ symbol matches, 372 feed-only EQ records. End-to-end planner tested with a **synthetic** DB export generated from the reference file, not the user's live database; 2,461 candidates and 372 exclusions. No candidate approved for real data. Draft generated 375 dates, all UNVERIFIED; 29-Oct-2027 special session unknown.
+- Frontend TypeScript check and seven existing utility tests passed. Vite production build blocked by non-executable Windows-derived launcher; direct Node invocation confirmed missing Linux Rollup native module. No lockfile change.
+- Full Maven regression not executed: Maven/dependencies unavailable. PostgreSQL/psql and Windows PowerShell unavailable. V9 migration, new psql integration test, SQL transaction behavior and Windows wrappers require local execution. Existing production Java and React, V1–V8, dependency manifests unchanged. No live provider calls or DB writes.
+- No source datasets, .git, node_modules, target, dist, data, secrets or generated reports included. ZIP integrity and diff verified. No Git commit/push performed.
+
+Local gate: run check-baseline.ps1 once with isolated PostgreSQL test credentials and psql 18. Expected 42 standalone checks, 260 backend tests including five PostgreSQL integration test methods, seven frontend tests and successful JAR/Vite build. These counts are expectations, not observed full-suite results. After tests and verified backup, ReadOnly startup applies V9 (15 tables, existing counts unchanged, zero enrichment audit rows). Read-only planning can run before V9. No real metadata or candle writes until evidence/rights and dry-run checks pass.
+
+Remaining release gates: verified historical listing/provider mapping, official calendar amendments and session timings, finality and acquisition/storage/redistribution rights, correction workflow, unattended authorized delivery and missed-session recovery, production role separation. No final v0.4.0 tag or market-wide scheduler enablement yet.

@@ -10,3 +10,9 @@ Phase 18 additive refinement: verified calendar daily target checks and post-clo
 Phase 19A additive operational controls: explicit date-level calendar evidence (30-day local verification expiry) gates new market-wide scheduling; per-stock pilot unchanged. Persist snapshot attempts with cooperating advisory lock and hourly retry floor; existing accepted runs and reviews retained. No new worker framework or provider. Pending authorized bulk source, official calendar acquisition, verified identity mappings and distributed fencing. See PHASE_19.md.
 
 Phase 19B.1 additive quarantine tables and coverage query; no canonical bulk writes until authorized source, verified listing identity, provenance/finality and promotion policy are approved. Manual identity mutation restrictions are security fixes, not a new identity architecture.
+
+Phase 19B.2 additive operator-only V8 promotion policy: insert missing or confirm identical daily candles, retain stable IDs, record per-row identity evidence and batch provenance. Conflicts fail closed; no correction path or automated promotion. Owner review and PostgreSQL verification required before use. No framework or storage contract replacement.
+
+v0.4.0 candidate: offline source adapter reuses V7/V8; bulk file normalization and atomic local operator workflow do not replace persistent jobs. Future authorized acquisition and streaming remain separate provider adapters; no automatic promotion without evidence.
+
+Additive v0.4.0 candidate extension: offline reference/calendar planning, explicit reviewed metadata enrichment audit V9, no automatic approval, no new runtime provider or network acquisition. Existing scheduler, repositories and APIs retained.

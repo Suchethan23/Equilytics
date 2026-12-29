@@ -82,10 +82,14 @@ public final class MarketDataEngine {
                 // A daily timestamp alone may be provisional. A successful post-close job is
                 // evidence of a refresh, not certification of exchange/provider finality.
                 boolean refreshed=Boolean.TRUE.equals(jdbc.queryForObject("""
-                        SELECT EXISTS(SELECT 1 FROM market_data_jobs WHERE stock_id=? AND candle_interval='ONE_DAY'
+                        SELECT EXISTS(SELECT 1 FROM daily_candle_confirmations f JOIN stocks s ON s.id=f.stock_id
+                            WHERE f.stock_id=? AND f.session_date=? AND s.exchange=f.exchange AND s.active
+                            AND s.symbol=f.symbol AND s.symbol_token=f.provider_token AND (s.isin IS NULL OR s.isin=f.isin)
+                            AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.id<>s.id AND other.isin=f.isin))
+                        OR EXISTS(SELECT 1 FROM market_data_jobs WHERE stock_id=? AND candle_interval='ONE_DAY'
                             AND status='COMPLETED' AND range_from<=? AND
                             ((kind='DAILY' AND request_date=? AND range_to>=?) OR (kind='HISTORY' AND range_to>=?)))
-                        """,Boolean.class,id,JobStore.utc(start),target.date(),JobStore.utc(target.close()),JobStore.utc(target.close().plus(Duration.ofHours(1)))));
+                        """,Boolean.class,id,target.date(),id,JobStore.utc(start),target.date(),JobStore.utc(target.close()),JobStore.utc(target.close().plus(Duration.ofHours(1)))));
                 if (!refreshed) state="SESSION_UNCONFIRMED";
             }
         }
@@ -142,6 +146,13 @@ public final class MarketDataEngine {
         return new DailyCoverageStatus(exchanges.stream().map(e -> coverage.status(e,
                 calendar.latest(e,now).map(ExchangeCalendarService.Session::date).orElse(null))).toList(), coverage.recentStaging());
     }
+    public record FinalityStatus(List<DailyDataCoverage.Finality> exchanges, List<DailyDataCoverage.Promotion> promotions) {}
+    public FinalityStatus finalityStatus() {
+        var coverage = new DailyDataCoverage(jdbc);
+        Instant now = clock.instant();
+        return new FinalityStatus(exchanges.stream().map(e -> coverage.finality(e,
+                calendar.latest(e,now).map(ExchangeCalendarService.Session::date).orElse(null))).toList(), coverage.recentPromotions());
+    }
     @Scheduled(fixedDelayString="${equilytics.engine.daily-poll-ms:300000}")
     public void scheduleDaily() {
         if (!dailyEnabled) return;
@@ -165,10 +176,11 @@ public final class MarketDataEngine {
                           WHERE c.stock_id=s.id AND c.candle_interval='ONE_DAY' AND c.candle_time<=?),?))),?, 'PENDING'
                     FROM stocks s WHERE s.exchange=? AND s.active AND s.symbol_token IS NOT NULL AND btrim(s.symbol_token)<>''
                     AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.symbol_token=s.symbol_token AND other.id<>s.id) AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
+                    AND NOT EXISTS (SELECT 1 FROM daily_candle_confirmations f WHERE f.stock_id=s.id AND f.session_date=?)
                     ON CONFLICT DO NOTHING
                     """,session.date(), JobStore.utc(session.date().atStartOfDay(ExchangeCalendarService.zone(exchange)).toInstant()),
                     JobStore.utc(session.close().minus(Duration.ofDays(730))), JobStore.utc(session.close()),
-                    JobStore.utc(session.close().minus(Duration.ofDays(730))),JobStore.utc(session.close()),exchange.name());
+                    JobStore.utc(session.close().minus(Duration.ofDays(730))),JobStore.utc(session.close()),exchange.name(),session.date());
         });
     }
     @Scheduled(fixedDelayString="${equilytics.engine.worker-delay-ms:2000}")
@@ -193,6 +205,9 @@ public final class MarketDataEngine {
                 n=sync.backfillDailyThrough(job.stockId(),job.from(),job.to(),job.requestDate(),ExchangeCalendarService.zone(stock.getExchange()));
             } else n=sync.backfillStock(job.stockId(),job.interval(),job.from(),job.to());
             store.finish(job,n==0?"NO_DATA":"COMPLETED",n,n==0?"NO_PROVIDER_DATA":null,clock.instant());
+        } catch (com.equilytics.common.exception.ConfirmedCandleConflictException ex) {
+            store.finish(job,"FAILED",null,"CONFIRMED_CANDLE_CONFLICT",clock.instant());
+            log.warn("Market data job {} requires confirmed candle reconciliation",job.id());
         } catch (RuntimeException ex) {
             for (Throwable t=ex;t!=null;t=t.getCause()) if(t instanceof HistoricalRequestBudget.Exhausted) {
                 store.deferForBudget(job,budget.nextReset()); return;

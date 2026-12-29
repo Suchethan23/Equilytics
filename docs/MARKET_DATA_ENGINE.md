@@ -63,3 +63,9 @@ No Spring Security user accounts yet. Local guard is defense-in-depth, not authe
 The earlier sections describe the V4 baseline. For current installation, V5, freshness/ensure routes, remote snapshot, identity guard, calendar validation and expanded PostgreSQL tests, follow `PHASE_18.md`. Manual provider requests now reject latest-snapshot flagged instruments. Existing successful payloads and stored reads are unchanged. Do not enable market-wide scheduling before gates pass.
 
 Phase 19B.1: actual stored daily candle coverage is distinct from job completion. Quarantined normalized feed batches can be staged only by operator after source/rights/calendar review; no automatic acquisition or promotion. See PHASE_19B.md.
+
+Phase 19B.2: V8 allows offline operator-reviewed insert-only or exact-match daily promotion, with per-row identity evidence and receipt. Existing conflicting values abort the entire promotion; confirmed writes conflict rather than overwrite. Matching confirmation counts as refresh evidence, new DAILY jobs skip confirmed targets; existing budget/calendar gates remain. No automatic promotion or provider acquisition. See PHASE_19B2.md.
+
+v0.4.0 candidate adds file-driven preparation and atomic operator-approved staging/promotion; no change to runtime worker or budget. Read-only gap report uses current eligibility and fresh calendar evidence. Unattended acquisition/recovery remains pending.
+
+See V0_4_0.md for read-only reference plan, reviewed calendar import, V9 metadata enrichment and V7/V8 authorized file ingestion. Market-wide scheduling stays disabled; gap report is not automatic recovery.

@@ -11,3 +11,11 @@ Use `scripts/check-baseline.ps1` for regression checks. Read the engine setup be
 Phase 19A local startup and V6 verification: see [docs/PHASE_19.md](docs/PHASE_19.md). Windows DPAPI scripts reuse previously saved credentials; provider-disabled mode is the default. No market-wide automation or public deployment.
 
 Phase 19B.1: see [safe daily feed staging and rollout](docs/PHASE_19B.md) and [verification](docs/PHASE_19B_VERIFICATION.md). Market-wide automation remains disabled.
+
+Phase 19B.2: see [operator-reviewed daily promotion](docs/PHASE_19B2.md) and [verification](docs/PHASE_19B2_VERIFICATION.md). Market-wide scheduling remains disabled; no live bulk source is configured.
+
+## v0.4.0 candidate
+
+See [file-driven market data guide](docs/V0_4_0.md) and [verification](docs/V0_4_0_VERIFICATION.md). Inspect the NSE report offline; authorized ingestion requires reviewed identity/calendar/finality evidence and local tests. Market-wide automation remains disabled.
+
+The consolidated candidate now includes `plan-nse-session.ps1` and reviewed V9 reference/calendar workflows. See the same v0.4.0 guide; no intermediate release tag or public deployment.

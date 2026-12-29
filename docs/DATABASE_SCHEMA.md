@@ -25,3 +25,9 @@ V5 adds `instrument_master_runs.source` (LOCAL default for prior rows, ANGEL_REM
 V6 `exchange_calendar_days`: composite exchange/date PK, explicit trading_day, nullable close iff closed, source_reference, verified_at. `instrument_refresh_attempts`: identity PK, exchange/source/date, started/finished timestamps, constrained status, sanitized error code, optional accepted master run FK. No modifications to V1–V5 or existing data. New market-wide scheduling requires fresh, matching evidence for each date in the eight-date window. See PHASE_19.md.
 
 V7 adds daily_feed_batches and daily_feed_rows, separate from canonical candles; source/authorization references, normalized-file hash, session and row count, constrained EQ OHLCV rows. Non-unique stocks(exchange,symbol_token) index supports duplicate detection. V1–V6 unchanged. No promotion or deletion.
+
+V8 adds `daily_feed_promotions` (batch PK/FK, reviewer/finality evidence, counts) and `daily_candle_confirmations` (candle PK/FK, batch and staged-row FK, stock FK, exchange/session and identity snapshot). Unique stock/session and batch/row. Trigger protects confirmed daily candle values, keys and deletion; alternate daily timestamps blocked for confirmed sessions. No migration-time changes to existing candle rows. See PHASE_19B2.md.
+
+v0.4.0 candidate uses V1–V8 unchanged. Existing V7/V8 tables hold normalized hash, raw and mapping hash references, approval and confirmations; no new migration.
+
+V9 `instrument_reference_enrichments`: additive audit table for operator-reviewed metadata updates, with stable stock FK, session, symbol/token, previous/verified ISIN, previous/enriched company name, evidence and timestamp. No existing records rewritten by migration. Only missing ISINs and symbol-placeholder names may be enriched by the new transaction; stale identity or review conflicts reject.

@@ -36,3 +36,9 @@ Owner supplied committed archive a33ce97. Phase 18: 249 backend tests, seven fro
 
 ## v0.3.1 and Phase 19B.1
 Owner archive 7dac532; owner logs confirm 249 backend tests, 7 frontend tests, V6 PostgreSQL integration and build. Main DB 2,879 stocks, 3,717 candles, 16 reviews, 5 jobs; refresh UNCHANGED. New Phase 19B.1 source: manual importer and token safeguards, actual coverage, quarantined V7 staging, startup port check. See PHASE_19B_VERIFICATION.md for actual checks and pending gates. No bulk promotion or automatic official calendar acquisition.
+
+Owner v0.3.2 verification: 255 backend tests, 7 frontend tests, two PostgreSQL integration tests and production build passed; V7 main DB 2,879 stocks, 3,717 candles, 16 reviews, 5 jobs, 0 staged batches/rows. Phase 19B.2 source adds V8 operator-reviewed promotion, confirmation protection and read-only finality status. Local V8 regression/PG/production build pending; authorized source, calendar acquisition, correction workflow and unattended scheduling remain blocked.
+
+v0.4.0 candidate uses actual v0.3.3 source. NSE security-wise report adapter validated 2,833 EQ records of 3,608. 17 standalone checks and seven frontend tests passed; TypeScript passed. Full Maven/PG/Windows and Vite build remain pending. No real data imported. See V0_4_0_VERIFICATION.md.
+
+Consolidated v0.4.0 candidate continuation: owner verified V8 startup, 14 tables, 2,879 stocks, 3,717 candles, 16 reviews and zero bulk receipts; local report validation/hash passed. Reference CSV 2,666 securities; 2,461 EQ symbol overlap with daily report. New offline planner, calendar draft, reviewed V9 enrichment and calendar import wrappers implemented; see V0_4_0_VERIFICATION.md for actual checks. Authorized source, historical identity, finality, correction and unattended acquisition/recovery remain open.

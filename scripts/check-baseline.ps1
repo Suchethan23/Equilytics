@@ -14,12 +14,20 @@ try {
     $env:ANGEL_ENABLED = 'false'
     $env:SMARTAPI_ENABLED = 'false'
     $env:SPRING_PROFILES_ACTIVE = 'test'
+    if ($env:EQ_PG_TEST_URL -notmatch '^jdbc:postgresql://(?:localhost|127\.0\.0\.1):[0-9]+/equilytics_test$' -or [string]::IsNullOrWhiteSpace($env:EQ_PG_TEST_USER) -or [string]::IsNullOrWhiteSpace($env:EQ_PG_TEST_PASSWORD)) { throw 'Configure isolated equilytics_test credentials; integration tests must not be skipped.' }
     Write-Host 'Review test configuration first: tests must use isolated storage and fake providers.'
     Invoke-Checked 'git' @('status','--short')
     Invoke-Checked 'git' @('rev-parse','--short','HEAD')
     Invoke-Checked 'java' @('-version')
     Invoke-Checked 'node' @('--version')
     Invoke-Checked 'npm.cmd' @('--version')
+    $toolClasses = Join-Path ([System.IO.Path]::GetTempPath()) ('eq-tools-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $toolClasses | Out-Null
+    try {
+        Invoke-Checked 'javac' @('-d',$toolClasses,'scripts/tools/NseDailyFile.java','scripts/tools/NseDailyFileTest.java','scripts/tools/NseReferencePlan.java','scripts/tools/NseCalendarPlan.java','scripts/tools/NseReferencePlanTest.java')
+        Invoke-Checked 'java' @('-cp',$toolClasses,'NseDailyFileTest')
+        Invoke-Checked 'java' @('-cp',$toolClasses,'NseReferencePlanTest')
+    } finally { Remove-Item -LiteralPath $toolClasses -Recurse -Force }
     Invoke-Checked '.\mvnw.cmd' @('clean','package')
     Push-Location (Join-Path $root 'frontend')
     try {

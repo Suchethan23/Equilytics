@@ -17,6 +17,10 @@ export interface DailyCoverageStatus {
   exchanges: { exchange: Exchange; targetSession: string | null; eligible: number; withAnyDailyHistory: number; withTargetCandle: number | null; missingTargetCandle: number | null }[]
   stagedBatches: { id: number; exchange: Exchange; sessionDate: string; stagedAt: string; rowCount: number; candidateMatches: number }[]
 }
+export interface DailyFinalityStatus {
+  exchanges: { exchange: Exchange; targetSession: string | null; confirmedTargetCandles: number | null }[]
+  promotions: { batchId: number; exchange: Exchange; sessionDate: string; promotedAt: string; insertedCount: number; matchedCount: number }[]
+}
 export const activeJob = (status: JobStatus) => ['PENDING', 'RUNNING', 'RETRY'].includes(status)
 export const engine = {
   status: async (signal?: AbortSignal) => (await api.get<EngineStatus>('/market-data/status', { signal })).data,
@@ -26,5 +30,6 @@ export const engine = {
   instrumentStatus: async (signal?: AbortSignal) => (await api.get<MasterStatus>('/market-data/instrument-status', { signal })).data,
   operations: async (signal?: AbortSignal) => (await api.get<OperationsStatus>('/market-data/operations', { signal })).data,
   dailyCoverage: async (signal?: AbortSignal) => (await api.get<DailyCoverageStatus>('/market-data/daily-coverage', { signal })).data,
+  dailyFinality: async (signal?: AbortSignal) => (await api.get<DailyFinalityStatus>('/market-data/daily-finality', { signal })).data,
   job: async (id: number, signal?: AbortSignal) => (await api.get<MarketJob>(`/market-data/jobs/${id}`, { signal })).data,
 }

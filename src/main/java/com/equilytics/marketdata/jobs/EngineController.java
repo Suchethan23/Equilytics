@@ -25,6 +25,7 @@ public class EngineController {
     @GetMapping("/instrument-status") public MarketDataEngine.MasterStatus instrumentStatus() { return required().masterStatus(); }
     @GetMapping("/operations") public MarketDataEngine.OperationsStatus operations() { return required().operationsStatus(); }
     @GetMapping("/daily-coverage") public MarketDataEngine.DailyCoverageStatus dailyCoverage() { return required().dailyCoverage(); }
+    @GetMapping("/daily-finality") public MarketDataEngine.FinalityStatus finality() { return required().finalityStatus(); }
     @GetMapping("/jobs/{id}") public MarketDataJob job(@PathVariable long id) { return required().job(id); }
     private MarketDataEngine required() { var e=engine.getIfAvailable(); if(e==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Market data engine disabled"); return e; }
 }

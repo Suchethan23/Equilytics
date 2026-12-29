@@ -38,3 +38,9 @@ Phase 18 extends the existing marketdata/jobs module with read-only coverage, bo
 Phase 19A adds V6 operational evidence to the existing job module: `CalendarCoverage` gates new market-wide scheduling, `InstrumentRefreshAudit` persists attempts, and `/api/market-data/operations` exposes read-only status. Existing per-stock pilot, provider adapter, stock identity, candle storage and indicator algorithms unchanged. Route modules lazy-loaded; no new dependency. See PHASE_19.md.
 
 Phase 19B.1 adds quarantined operator-staged daily feed evidence (V7) and read-only candle coverage within the existing jobs module. Staging is not a canonical candle provider and has no promotion path. Manual identity mutations restricted; existing analysis/repository contracts unchanged. See PHASE_19B.md.
+
+Phase 19B.2 adds V8 confirmation evidence and an offline transactional operator promotion script. Canonical storage and indicator contracts are retained; existing JDBC upserts reject conflicting confirmed daily writes. No new provider, public write API or scheduler. See PHASE_19B2.md.
+
+The v0.4.0 candidate adds an offline Java 21 source-format adapter and trusted local psql orchestration of the existing V7/V8 contracts. No new runtime service, API, schema, dependencies or analytics logic. Future streaming remains an additive provider adapter and authorized backend gateway.
+
+The consolidated v0.4.0 candidate adds offline NSE reference matching and calendar drafts, reviewed V9 metadata enrichment with old/new audit, and a V6 reviewed calendar wrapper. No runtime/API or indicator changes; no automatic identity approval or website collection.

@@ -47,4 +47,27 @@ public final class DailyDataCoverage {
                 """,(r,n)->new StagedBatch(r.getLong("id"),r.getString("exchange"),r.getObject("session_date",LocalDate.class),
                 r.getObject("staged_at",OffsetDateTime.class).toInstant(),r.getInt("row_count"),r.getLong("matches")));
     }
+    public record Finality(Stock.Exchange exchange, LocalDate targetSession, Long confirmedTargetCandles) {}
+    Finality finality(Stock.Exchange exchange, LocalDate target) {
+        if (target == null) return new Finality(exchange,null,null);
+        Long count = jdbc.queryForObject("""
+                SELECT count(*) FROM daily_candle_confirmations f JOIN stocks s ON s.id=f.stock_id
+                WHERE f.exchange=? AND f.session_date=? AND s.exchange=f.exchange AND s.active
+                AND s.symbol=f.symbol AND s.symbol_token=f.provider_token AND (s.isin IS NULL OR s.isin=f.isin)
+                AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.id<>s.id
+                    AND (other.symbol_token=s.symbol_token OR other.isin=f.isin))
+                AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id
+                    AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
+                """,Long.class,exchange.name(),target);
+        return new Finality(exchange,target,count);
+    }
+    public record Promotion(long batchId, String exchange, LocalDate sessionDate, Instant promotedAt,
+                            int insertedCount, int matchedCount) {}
+    java.util.List<Promotion> recentPromotions() {
+        return jdbc.query("""
+                SELECT p.*,b.exchange,b.session_date FROM daily_feed_promotions p JOIN daily_feed_batches b ON b.id=p.batch_id
+                ORDER BY p.promoted_at DESC,p.batch_id DESC LIMIT 10
+                """,(r,n)->new Promotion(r.getLong("batch_id"),r.getString("exchange"),r.getObject("session_date",LocalDate.class),
+                r.getObject("promoted_at",OffsetDateTime.class).toInstant(),r.getInt("inserted_count"),r.getInt("matched_count")));
+    }
 }

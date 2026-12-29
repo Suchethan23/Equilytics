@@ -73,6 +73,11 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(ConfirmedCandleConflictException.class)
+    public ProblemDetail handleConfirmedCandleConflict(ConfirmedCandleConflictException ex) {
+        return buildProblem(HttpStatus.CONFLICT, "Confirmed Candle Conflict", ex.getMessage());
+    }
+
     @ExceptionHandler({CandleProviderException.class, com.equilytics.smartapi.exception.SmartApiException.class})
     public ProblemDetail handleProvider(RuntimeException ex) {
         log.warn("Market data provider request failed ({})", ex.getClass().getSimpleName());

@@ -33,3 +33,17 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - Bootstrap-only manual import, token mutation restrictions and duplicate-token provider guard.
 - V7 quarantined daily feed staging and actual daily candle coverage API/UI.
 - Startup port preflight. No bulk promotion or daily scheduler enablement.
+
+## Phase 19B.2 (source; local verification pending)
+- Add V8 operator-reviewed daily promotion receipts and per-candle confirmation evidence; reject conflicting writes and expose read-only finality counts. No automated acquisition or promotion.
+- Add PostgreSQL promotion integration test and SQLState conflict tests. See docs/PHASE_19B2.md.
+
+## v0.4.0 release candidate (not final)
+
+- Added bounded NSE security-wise CSV adapter, dated reviewed identity mapping, atomic dry-run/apply wrapper reusing V7/V8, read-only candidate and gap reports, standalone checks and isolated psql integration test. No network acquisition, automatic correction, scheduler enablement or dependency/migration changes. See docs/V0_4_0.md.
+
+### v0.4.0 candidate continuation (not final)
+- NSE equity reference matching, exclusions and hash-bound review; draft 2027 calendar and reviewed import.
+- Additive V9 enrichment audit; fill missing ISIN and symbol-placeholder company names only, with transactional stale-identity checks.
+- Expanded standalone and isolated PostgreSQL tests; no new runtime dependencies or API changes.
+- Authorized automatic delivery and unattended market-wide ingestion remain blocked.

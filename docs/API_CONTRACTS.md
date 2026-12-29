@@ -47,3 +47,9 @@ Phase 19A additive GET `/api/market-data/operations`: `calendars[]` (exchange, f
 
 ## Phase 19B.1 additive API and security restrictions
 `GET /api/market-data/daily-coverage` returns `exchanges` (exchange, targetSession, eligible, withAnyDailyHistory, withTargetCandle, missingTargetCandle; last two null if no target) and `stagedBatches` (id, exchange, sessionDate, stagedAt, rowCount, candidateMatches). Engine disabled returns 503. Presence is not finality. Manual `/api/instruments/import` keeps existing response shape but is bootstrap-only; established master returns matching identities as skipped and others failed. Token PATCH rejects changes with 409; direct create rejects an already assigned token. These are deliberate security restrictions.
+
+Phase 19B.2: `GET /api/market-data/daily-finality` (engine enabled, local only) returns `exchanges: [{exchange,targetSession,confirmedTargetCandles}]` (null count without target) and `promotions: [{batchId,exchange,sessionDate,promotedAt,insertedCount,matchedCount}]` (latest ten). Existing coverage payload unchanged. Confirmation counts are for matching eligible identities, not independent provider certification. Conflicting confirmed daily writes return sanitized HTTP 409; jobs fail with `CONFIRMED_CANDLE_CONFLICT`. Existing successful response shapes unchanged. No promotion write endpoint.
+
+v0.4.0 candidate: no REST contract changes. Offline adapter and psql workflow reuse existing staging/promotion; no public import endpoint. Existing daily coverage and finality API report resulting canonical data after authorized commit.
+
+V9 reference/calendar workflow is local operator CLI/SQL only; no new or changed public REST contracts. Existing coverage/finality/operations endpoints remain unchanged.

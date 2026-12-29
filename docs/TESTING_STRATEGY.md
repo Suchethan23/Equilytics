@@ -20,3 +20,9 @@ Phase 18: `PostgresJobStoreTest` now exercises concurrent enqueue/claim/budget r
 Phase 19A extends PostgresJobStoreTest to V6, missing/expired/conflicting calendar evidence, scheduler gating, persisted refresh attempt throttling and interruption recovery. Synthetic dates only in isolated test schema. Test startup scripts on Windows with DPAPI, invalid credential and missing-file cases, then live unchanged snapshot and restart. Verify route navigation and measure bundle output. No live provider calls in automated tests. See PHASE_19.md.
 
 Phase 19B.1 adds importer and controller negative tests and isolated PostgreSQL staging/coverage tests (V1–V7, malformed/mixed-date/duplicate/missing-calendar batch rejection, no canonical writes, candidate/duplicate guard). Run both PG tests with dedicated credentials and zero skips. Windows port check and frontend production build remain local gates.
+
+Phase 19B.2 gate: expect 258 backend tests, including three isolated PostgreSQL tests (no skips), seven frontend tests and production builds. New promotion test uses synthetic fixtures only, verifies rollback, identity/calendar checks, exact matches and protected writes. Do not promote actual data until PG tests and operator evidence gates pass. See PHASE_19B2_VERIFICATION.md.
+
+The baseline script now runs standalone Java 21 NSE file adapter checks. PostgresPreparedFeedTest runs the actual psql orchestration against a random schema in equilytics_test, verifies dry-run rollback, invalid mapping rollback, commit and duplicate rejection. Requires psql 18, optionally EQ_PG_TEST_PSQL. No real data in fixtures.
+
+Consolidated baseline requires dedicated local equilytics_test credentials (no silent integration skip). Added synthetic reference/calendar checks and psql transaction integration method for V9 enrichment and V6 calendar import. No licensed fixtures committed.

@@ -29,3 +29,11 @@ Phase 18 slice: daily freshness and confirmation, durable lifecycle review, opt-
 Phase 19A operational safety source slice: reusable secure startup, durable snapshot attempts, calendar coverage gate, operations UI, route splitting. Phase 19B pending: authoritative calendar acquisition, licensed bulk EOD provider and finality, verified identity/classification and review workflow, coverage rollout. No market-wide activation until source/terms/capacity and local tests verified. Phase 20 auth remains required before public deployment.
 
 Phase 19B.1 source: manual identity hardening, actual daily coverage, quarantined bulk staging and startup preflight. Verify V7 locally before checkpoint. Next: authorized source and sample, official calendar acquisition, verified listing mappings, finality/provenance and canonical promotion, missed-session recovery, then market-wide scheduling. User auth, analytics, Telegram and BSE remain planned.
+
+Phase 19B.2 source: operator-reviewed promotion and finality provenance/protection, pending local V8 regression. Next gates: authorized source/sample and official calendar evidence, verified identity history/classification, audited corrections, confirmed-only signal semantics, missed-session recovery and automatic market-wide updates. Phase 20 authentication still required before public deployment.
+
+## Consolidated release milestones (owner direction)
+
+One delivery and consolidated verification per major capability: v0.4.0 automated market data; v0.5.0 multi-user; v0.6.0 advanced analytics and live charts; v0.7.0 strategy/Telegram; v0.8.0 market intelligence; v0.9.0 BSE/scaling; v1.0.0 production. Internal incremental work does not require intermediate release tags. Current v0.4.0 candidate adds file normalization and atomic operator workflow; final automation is gated on authorized source, verified listing/calendar/finality, correction and scheduler verification.
+
+The consolidated v0.4.0 candidate now includes reference planning, V9 reviewed enrichment and calendar draft/import. No new intermediate version tag. Authorized automated delivery, finality, correction and unattended scheduling/recovery remain release gates.
