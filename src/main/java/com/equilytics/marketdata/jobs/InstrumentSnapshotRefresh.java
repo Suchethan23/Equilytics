@@ -74,6 +74,9 @@ final class InstrumentSnapshotRefresh {
         audit.recover(now);
         if (remote && !audit.remoteDue(now)) return;
         if (!remote && !Files.isRegularFile(path)) return;
+        // An older local file must not supersede accepted remote identity evidence.
+        if (!remote && Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM instrument_master_runs WHERE exchange='NSE' AND source='ANGEL_REMOTE')", Boolean.class))) return;
         long attempt=audit.start(remote,now);
         String phase="DOWNLOAD_FAILED";
         try {
@@ -119,10 +122,6 @@ final class InstrumentSnapshotRefresh {
     }
     static void validate(List<ScripEntry> entries,long activeCount) {
         if(entries.size()<1000 || entries.size()<activeCount*0.8) throw new IllegalArgumentException("Snapshot coverage too low");
-        Set<String> names=new HashSet<>(),tokens=new HashSet<>();
-        for(ScripEntry e:entries) {
-            if(e.name()==null || !e.name().matches("[A-Z0-9&._-]{1,50}") || e.token()==null || !e.token().matches("[0-9]{1,50}") ||
-                    !e.symbol().equals(e.name()+"-EQ") || !names.add(e.name()) || !tokens.add(e.token())) throw new IllegalArgumentException("Invalid or duplicate equity identity");
-        }
+        com.equilytics.smartapi.ScripIdentityValidator.validate(entries);
     }
 }

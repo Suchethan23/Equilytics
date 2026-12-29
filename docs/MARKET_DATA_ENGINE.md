@@ -61,3 +61,5 @@ No Spring Security user accounts yet. Local guard is defense-in-depth, not authe
 ## Phase 18 extension
 
 The earlier sections describe the V4 baseline. For current installation, V5, freshness/ensure routes, remote snapshot, identity guard, calendar validation and expanded PostgreSQL tests, follow `PHASE_18.md`. Manual provider requests now reject latest-snapshot flagged instruments. Existing successful payloads and stored reads are unchanged. Do not enable market-wide scheduling before gates pass.
+
+Phase 19B.1: actual stored daily candle coverage is distinct from job completion. Quarantined normalized feed batches can be staged only by operator after source/rights/calendar review; no automatic acquisition or promotion. See PHASE_19B.md.

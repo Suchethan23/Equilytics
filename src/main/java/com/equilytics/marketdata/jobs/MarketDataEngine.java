@@ -41,12 +41,12 @@ public final class MarketDataEngine {
         List<Coverage> coverage=new ArrayList<>();
         for (Stock.Exchange exchange:exchanges) {
             LocalDate target=calendar.latest(exchange,clock.instant()).map(ExchangeCalendarService.Session::date).orElse(null);
-            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
+            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.symbol_token=s.symbol_token AND other.id<>s.id) AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
             Long completed=target==null?0L:jdbc.queryForObject("""
                     SELECT count(*) FROM market_data_jobs j JOIN stocks s ON s.id=j.stock_id
                     WHERE s.exchange=? AND s.active AND s.symbol_token IS NOT NULL AND btrim(s.symbol_token)<>''
                     AND j.kind='DAILY' AND j.request_date=? AND j.status='COMPLETED'
-                    AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
+                    AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.symbol_token=s.symbol_token AND other.id<>s.id) AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
                     """,Long.class,exchange.name(),target);
             coverage.add(new Coverage(exchange,target,eligible,completed,budget.limit()>=eligible));
         }
@@ -135,13 +135,20 @@ public final class MarketDataEngine {
         return new OperationsStatus(exchanges.stream().map(e->coverage.status(e,now)).toList(),
                 new InstrumentRefreshAudit(jdbc).recent());
     }
+    public record DailyCoverageStatus(List<DailyDataCoverage.Status> exchanges, List<DailyDataCoverage.StagedBatch> stagedBatches) {}
+    public DailyCoverageStatus dailyCoverage() {
+        var coverage = new DailyDataCoverage(jdbc);
+        Instant now = clock.instant();
+        return new DailyCoverageStatus(exchanges.stream().map(e -> coverage.status(e,
+                calendar.latest(e,now).map(ExchangeCalendarService.Session::date).orElse(null))).toList(), coverage.recentStaging());
+    }
     @Scheduled(fixedDelayString="${equilytics.engine.daily-poll-ms:300000}")
     public void scheduleDaily() {
         if (!dailyEnabled) return;
         Instant now=clock.instant();
         for (Stock.Exchange exchange:exchanges) calendar.latest(exchange,now).ifPresent(session->{
             if (!new CalendarCoverage(jdbc).status(exchange,now).complete()) return;
-            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
+            Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.symbol_token=s.symbol_token AND other.id<>s.id) AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
             // A full daily run requires at least one request per eligible listing. Do not create an impossible backlog.
             if (budget.limit()<eligible) return;
             // A newer session catches up from stored history; don't spend quota on stale queued daily targets.
@@ -157,7 +164,7 @@ public final class MarketDataEngine {
                       LEAST(?,GREATEST(?,COALESCE((SELECT max(c.candle_time) FROM candles c
                           WHERE c.stock_id=s.id AND c.candle_interval='ONE_DAY' AND c.candle_time<=?),?))),?, 'PENDING'
                     FROM stocks s WHERE s.exchange=? AND s.active AND s.symbol_token IS NOT NULL AND btrim(s.symbol_token)<>''
-                    AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
+                    AND NOT EXISTS (SELECT 1 FROM stocks other WHERE other.exchange=s.exchange AND other.symbol_token=s.symbol_token AND other.id<>s.id) AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))
                     ON CONFLICT DO NOTHING
                     """,session.date(), JobStore.utc(session.date().atStartOfDay(ExchangeCalendarService.zone(exchange)).toInstant()),
                     JobStore.utc(session.close().minus(Duration.ofDays(730))), JobStore.utc(session.close()),

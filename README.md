@@ -9,3 +9,5 @@ Use your existing PostgreSQL database and process environment (`DB_PASSWORD`, op
 Use `scripts/check-baseline.ps1` for regression checks. Read the engine setup before enabling any live automation. Preserve your existing database, data directory and Git history when applying the update.
 
 Phase 19A local startup and V6 verification: see [docs/PHASE_19.md](docs/PHASE_19.md). Windows DPAPI scripts reuse previously saved credentials; provider-disabled mode is the default. No market-wide automation or public deployment.
+
+Phase 19B.1: see [safe daily feed staging and rollout](docs/PHASE_19B.md) and [verification](docs/PHASE_19B_VERIFICATION.md). Market-wide automation remains disabled.

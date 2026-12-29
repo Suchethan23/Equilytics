@@ -44,3 +44,6 @@ Frontend reference: `frontend/src/types/market.ts` and `frontend/src/api/market.
 - Provider requests for latest-snapshot flagged instruments now return 409 or fail queued jobs safely; successful payloads unchanged. Stored data reads remain available.
 
 Phase 19A additive GET `/api/market-data/operations`: `calendars[]` (exchange, fromDate, throughDate, expectedDays, verifiedDays, complete) and `refreshAttempts[]` (id, source, requestDate, startedAt, finishedAt nullable, status, errorCode nullable, runId nullable; latest 20). Returns 503 if engine disabled. Existing status/freshness/instrument-status payloads unchanged. No write or review-resolution API.
+
+## Phase 19B.1 additive API and security restrictions
+`GET /api/market-data/daily-coverage` returns `exchanges` (exchange, targetSession, eligible, withAnyDailyHistory, withTargetCandle, missingTargetCandle; last two null if no target) and `stagedBatches` (id, exchange, sessionDate, stagedAt, rowCount, candidateMatches). Engine disabled returns 503. Presence is not finality. Manual `/api/instruments/import` keeps existing response shape but is bootstrap-only; established master returns matching identities as skipped and others failed. Token PATCH rejects changes with 409; direct create rejects an already assigned token. These are deliberate security restrictions.

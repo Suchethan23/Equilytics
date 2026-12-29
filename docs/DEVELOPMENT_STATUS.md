@@ -33,3 +33,6 @@ Phase 18 source overlay: additive V5 review schema, read-only coverage and bound
 
 ## v0.3.0 owner-reported verification and Phase 19A
 Owner supplied committed archive a33ce97. Phase 18: 249 backend tests, seven frontend tests, isolated PostgreSQL and V5 verified; remote master 44 new instruments (2,879 total), 16 reviews across 15 stock IDs, 3,221 candles preserved at import. AMDIND history 496 bars, RELIANCE DAILY job completed, TAJGVK quote 409 and ineligible freshness verified. Five completed jobs. Phase 19A source adds V6, startup scripts, durable refresh attempts, calendar coverage gate, operational UI and route lazy loading. See PHASE_19_VERIFICATION.md for actual environment checks and pending Windows/PostgreSQL gates. No full market-wide or production readiness claim.
+
+## v0.3.1 and Phase 19B.1
+Owner archive 7dac532; owner logs confirm 249 backend tests, 7 frontend tests, V6 PostgreSQL integration and build. Main DB 2,879 stocks, 3,717 candles, 16 reviews, 5 jobs; refresh UNCHANGED. New Phase 19B.1 source: manual importer and token safeguards, actual coverage, quarantined V7 staging, startup port check. See PHASE_19B_VERIFICATION.md for actual checks and pending gates. No bulk promotion or automatic official calendar acquisition.

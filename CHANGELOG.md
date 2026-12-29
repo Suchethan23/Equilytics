@@ -28,3 +28,8 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - V6 adds explicit calendar-day evidence and persistent instrument refresh attempts; block new market-wide scheduling when calendar evidence is incomplete or expired.
 - Add read-only operational status endpoint and frontend panel; lazy-load route modules without changing routes or indicator calculations.
 - Extend isolated PostgreSQL integration assertions. Preserve V1–V5 and existing contracts. Full local verification pending; no authorized bulk feed or public deployment.
+
+## Phase 19B.1 (unreleased)
+- Bootstrap-only manual import, token mutation restrictions and duplicate-token provider guard.
+- V7 quarantined daily feed staging and actual daily candle coverage API/UI.
+- Startup port preflight. No bulk promotion or daily scheduler enablement.

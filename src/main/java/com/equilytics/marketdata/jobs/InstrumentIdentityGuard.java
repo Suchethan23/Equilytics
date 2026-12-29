@@ -17,7 +17,8 @@ public final class InstrumentIdentityGuard {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=? AND r.run_id=(
                     SELECT id FROM instrument_master_runs WHERE exchange=? ORDER BY id DESC LIMIT 1))
-                """,Boolean.class,stock.getId(),stock.getExchange().name()));
+                OR EXISTS(SELECT 1 FROM stocks s WHERE s.exchange=? AND s.symbol_token=? AND s.id<>?)
+                """,Boolean.class,stock.getId(),stock.getExchange().name(),stock.getExchange().name(),stock.getSymbolToken(),stock.getId()));
     }
     public void requireVerified(Stock stock) {
         if(blocked(stock)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Instrument identity requires review before provider requests");

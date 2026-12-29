@@ -2,77 +2,66 @@ package com.equilytics.instrument;
 
 import com.equilytics.common.exception.DuplicateStockException;
 import com.equilytics.smartapi.ScripEntry;
+import com.equilytics.smartapi.ScripIdentityValidator;
 import com.equilytics.stock.entity.Stock;
 import com.equilytics.stock.service.StockService;
-
-import java.util.List;
-import java.util.Objects;
-
 import org.springframework.stereotype.Service;
 
+import java.util.*;
 
 @Service
 public class StockImporter {
-
-    public record ImportResult(int created, int updated, int skipped, int failed) {
-    }
-
-    private enum Outcome { CREATED, UPDATED, SKIPPED }
-
+    public record ImportResult(int created, int updated, int skipped, int failed) {}
     private final StockService stockService;
 
-    public StockImporter(StockService stockService) {
-        this.stockService = stockService;
-    }
+    public StockImporter(StockService stockService) { this.stockService = stockService; }
 
+    /** Legacy local import is bootstrap-only. A stale file must not extend or remap an established master. */
     public synchronized ImportResult importStocks(List<ScripEntry> entries) {
-        int created = 0;
-        int updated = 0;
+        ScripIdentityValidator.validate(entries);
+        List<Stock> existing = stockService.getAllStocks(Stock.Exchange.NSE, null);
+        if (existing.isEmpty()) return importNewStocks(entries);
+        Map<String, Stock> bySymbol = new HashMap<>();
+        Map<String, Integer> tokenCounts = new HashMap<>();
+        for (Stock stock : existing) {
+            bySymbol.put(stock.getSymbol(), stock);
+            if (stock.getSymbolToken() != null) tokenCounts.merge(stock.getSymbolToken(), 1, Integer::sum);
+        }
         int skipped = 0;
-        int failed = 0;
-
         for (ScripEntry entry : entries) {
-            try {
-                switch (importOne(entry)) {
-                    case CREATED -> created++;
-                    case UPDATED -> updated++;
-                    case SKIPPED -> skipped++;
-                }
-            } catch (IllegalArgumentException e) {
-                failed++;
-                System.out.println("Failed to import " + entry.symbol() + ": " + e.getMessage());
-            }
+            Stock stock = bySymbol.get(entry.name());
+            if (stock != null && stock.isActive() && Objects.equals(stock.getSymbolToken(), entry.token())
+                    && tokenCounts.getOrDefault(entry.token(), 0) == 1) skipped++;
         }
-        return new ImportResult(created, updated, skipped, failed);
+        return new ImportResult(0, 0, skipped, entries.size() - skipped);
     }
 
-    // Automated snapshots may add new listings, but must not overwrite existing identities.
+    /** Called by the validated snapshot reconciliation plan; never overwrite or reuse a token. */
     public synchronized ImportResult importNewStocks(List<ScripEntry> entries) {
-        int created=0, skipped=0, failed=0;
-        for (ScripEntry entry:entries) {
-            try {
-                stockService.createStock(entry.name(),entry.name(),Stock.Exchange.NSE,null,null,entry.token());
-                created++;
-            } catch (DuplicateStockException ex) { skipped++; }
-            catch (IllegalArgumentException ex) { failed++; }
+        ScripIdentityValidator.validate(entries);
+        Map<String, Stock> bySymbol = new HashMap<>();
+        Set<String> tokens = new HashSet<>();
+        for (Stock stock : stockService.getAllStocks(Stock.Exchange.NSE, null)) {
+            bySymbol.put(stock.getSymbol(), stock);
+            if (stock.getSymbolToken() != null) tokens.add(stock.getSymbolToken());
         }
-        return new ImportResult(created,0,skipped,failed);
+        int created = 0, skipped = 0, failed = 0;
+        for (ScripEntry entry : entries) {
+            Stock existing = bySymbol.get(entry.name());
+            if (existing != null) {
+                if (existing.isActive() && Objects.equals(existing.getSymbolToken(), entry.token())) skipped++;
+                else failed++;
+                continue;
+            }
+            if (tokens.contains(entry.token())) { failed++; continue; }
+            try {
+                Stock stock = stockService.createStock(entry.name(), entry.name(), Stock.Exchange.NSE, null, null, entry.token());
+                bySymbol.put(entry.name(), stock);
+                tokens.add(entry.token());
+                created++;
+            } catch (DuplicateStockException | IllegalArgumentException ex) { failed++; }
+        }
+        return new ImportResult(created, 0, skipped, failed);
     }
 
-    private Outcome importOne(ScripEntry entry) {
-        try {
-            // "name" is the clean ticker (RELIANCE); "symbol" is RELIANCE-EQ.
-            stockService.createStock(entry.name(), entry.name(), Stock.Exchange.NSE,
-                    null, null, entry.token());
-            return Outcome.CREATED;
-        } catch (DuplicateStockException e) {
-            Stock existing = stockService.getStockBySymbolAndExchange(
-                    entry.name(), Stock.Exchange.NSE);
-            if (Objects.equals(existing.getSymbolToken(), entry.token())) {
-                return Outcome.SKIPPED;
-            }
-            stockService.updateSymbolToken(existing.getId(), entry.token());
-            return Outcome.UPDATED;
-        }
-    }
 }

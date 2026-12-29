@@ -8,6 +8,8 @@ import com.equilytics.stock.service.StockService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Objects;
 
 import java.util.List;
 
@@ -25,6 +27,12 @@ public class StockController {
     public ResponseEntity<Stock> createStock(
             @RequestBody CreateStockRequest request) {
 
+        String token = request.symbolToken();
+        if (token != null && !token.isBlank() && request.exchange() != null &&
+                stockService.getAllStocks(request.exchange(), null).stream()
+                        .anyMatch(s -> token.trim().equals(s.getSymbolToken()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Provider token already belongs to an existing instrument");
+        }
         Stock stock = stockService.createStock(
                 request.symbol(),
                 request.companyName(),
@@ -89,8 +97,13 @@ public class StockController {
             @PathVariable Long id,
             @RequestBody UpdateSymbolTokenRequest request) {
 
-        return stockService.updateSymbolToken(
-                id, request.symbolToken());
+        Stock stock = stockService.getStockById(id);
+        String token = request.symbolToken();
+        if (token == null || token.isBlank()) throw new IllegalArgumentException("Symbol token must not be blank");
+        if (!Objects.equals(stock.getSymbolToken(), token.trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Token changes require verified identity reconciliation");
+        }
+        return stock;
     }
 
     @DeleteMapping("/{id}")

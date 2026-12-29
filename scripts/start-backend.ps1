@@ -59,6 +59,8 @@ try {
     $env:MARKET_HISTORY_REQUEST_BUDGET = "$HistoryBudget"
     Write-Host "Environment validated; mode $Mode; market-wide daily scheduling disabled."
     if (!$CheckOnly) {
+        $listeners = @(Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue)
+        if ($listeners.Count -gt 0) { throw 'Port 8080 is already in use. Stop the identified application before starting Equilytics.' }
         & '.\mvnw.cmd' spring-boot:run
         if ($LASTEXITCODE -ne 0) { throw "Backend exited with code $LASTEXITCODE" }
     }
