@@ -62,3 +62,9 @@ Existing `/api/stocks` and market payloads are unchanged; authentication now req
 - GET/PUT `/api/me/preferences`: `{defaultExchange,defaultInterval,indicators}` (existing AnalysisSettings fields).
 - Admin GET `/api/admin/users?after=0` (max 200), POST `/api/admin/users` (`email,displayName,password`), PATCH `/api/admin/users/{id}/enabled` (`enabled`). No role assignment.
 - Frontend sends `X-Equilytics-User` expected account ID to reject stale tab requests; not an auth credential. 401 unauthenticated, 403 forbidden/CSRF, 429 bounded attempt budget, 409 conflicts. See V0_5_0.md.
+
+
+## v0.6.0 additive endpoints
+`GET /api/stocks/{stockId}/advanced-analysis?interval=ONE_DAY&limit=250` (limit 1–1000): `{points:[{timestamp,bollingerMiddle,bollingerUpper,bollingerLower,adx,stochasticRsi,obv,observedVwap,relativeVolume}],unfinishedBarExcluded}`; oldest first, nullable unavailable metrics, same ADMIN/shared-data USER access as existing analysis. Fixed periods and observed VWAP semantics in V0_6_0.md.
+
+`GET /api/market-data/live/{id}`: ADMIN only; `{state,lastTick,bars:[{timestamp,open,high,low,close}]}`. Disabled/unselected/blocked/disconnected returns empty bars; stale explicitly marked; no volume, no canonical candle or signal semantics. Read only, no subscription side effects. No existing payload changes.

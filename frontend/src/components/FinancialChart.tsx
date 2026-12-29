@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createChart, CandlestickSeries, HistogramSeries, LineSeries, ColorType, CrosshairMode, createSeriesMarkers } from 'lightweight-charts'
 import type { Time, UTCTimestamp, SeriesMarker } from 'lightweight-charts'
+import type { AdvancedPoint } from '../api/research'
 import type { AnalysisPoint, Interval } from '../types/market'
 import { ordered } from '../utils/analytics'
 import { istDate } from '../utils/format'
-export interface Overlays { sma: boolean; ema: boolean; supertrend: boolean; volume: boolean; rsi: boolean; macd: boolean; signals: boolean }
-export const initialOverlays: Overlays = { sma: true, ema: true, supertrend: true, volume: true, rsi: true, macd: true, signals: true }
+export interface Overlays { sma: boolean; ema: boolean; supertrend: boolean; volume: boolean; rsi: boolean; macd: boolean; signals: boolean; bollinger: boolean; vwap: boolean }
+export const initialOverlays: Overlays = { sma: true, ema: true, supertrend: true, volume: true, rsi: true, macd: true, signals: true, bollinger: false, vwap: false }
 const timeFor = (timestamp: string, interval: Interval): Time => interval === 'ONE_DAY' ? istDate(timestamp) : Math.floor(Date.parse(timestamp) / 1000) as UTCTimestamp
-export function FinancialChart({ points, interval, overlays }: { points: AnalysisPoint[]; interval: Interval; overlays: Overlays }) {
-  const container = useRef<HTMLDivElement>(null)
+export function FinancialChart({ points, interval, overlays, advanced }: { points: AnalysisPoint[]; interval: Interval; overlays: Overlays; advanced?: AdvancedPoint[] }) {
+  const container = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null)
+  const [fullError,setFullError]=useState(false)
   useEffect(() => {
     const el = container.current
     if (!el) return
@@ -36,6 +38,13 @@ export function FinancialChart({ points, interval, overlays }: { points: Analysi
     if (overlays.sma) line('sma', '#e8b65b', 0, 'SMA')
     if (overlays.ema) line('ema', '#62b8ff', 0, 'EMA')
     if (overlays.supertrend) line('supertrend', '#a78bfa', 0, 'Supertrend')
+    const advancedByTime = new Map((advanced ?? []).map(p => [p.timestamp, p]))
+    const extraLine = (key: 'bollingerUpper' | 'bollingerLower' | 'bollingerMiddle' | 'observedVwap', color: string, title: string) => {
+      const series = chart.addSeries(LineSeries, { color, lineWidth: 1, title, priceLineVisible: false })
+      series.setData(data.map(p => { const time = timeFor(p.timestamp, interval), value = advancedByTime.get(p.timestamp)?.[key]; return value == null || !Number.isFinite(value) ? { time } : { time, value } }))
+    }
+    if (overlays.bollinger) { extraLine('bollingerUpper', '#8aa4cf', 'BB upper'); extraLine('bollingerMiddle', '#8aa4cf', 'BB mid'); extraLine('bollingerLower', '#8aa4cf', 'BB lower') }
+    if (overlays.vwap && interval !== 'ONE_DAY') extraLine('observedVwap', '#f97316', 'Observed VWAP')
     if (overlays.signals) {
       const markers: SeriesMarker<Time>[] = data.flatMap(p => {
         if (p.supertrendSignal !== 'BUY' && p.supertrendSignal !== 'SELL') return []
@@ -64,6 +73,6 @@ export function FinancialChart({ points, interval, overlays }: { points: Analysi
     const observer = new ResizeObserver(() => { if (el.clientWidth > 0) chart.applyOptions({ width: el.clientWidth }) })
     observer.observe(el)
     return () => { observer.disconnect(); chart.remove() }
-  }, [points, interval, overlays])
-  return <div className="chart" ref={container} aria-label="Interactive price, volume and technical indicator chart"/>
+  }, [points, interval, overlays, advanced])
+  return <div ref={frame} className="research-chart-frame"><div className="chart-toolbar"><button className="button" onClick={()=>{setFullError(false);const el=frame.current;if(!el?.requestFullscreen){setFullError(true);return}void (document.fullscreenElement===el?document.exitFullscreen():el.requestFullscreen()).catch(()=>setFullError(true))}}>Toggle full screen</button>{fullError&&<small role="status">Full screen unavailable in this browser.</small>}</div><div className="chart" ref={container} aria-label="Interactive price, volume and technical indicator chart"/></div>
 }

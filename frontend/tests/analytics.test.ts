@@ -42,3 +42,31 @@ test('historical range uses inclusive IST dates and caps today at now', () => {
   assert.throws(() => dateRange('2026-12-27','2026-12-26',now), /valid/)
   assert.throws(() => dateRange('2026-02-30','2026-03-01',now), /valid/)
 })
+
+import { compareStored } from '../src/utils/comparison.ts'
+test('comparison uses common dates and common baseline only', () => {
+  const a=[point('2026-01-01T00:00:00Z',100),point('2026-01-02T00:00:00Z',110),point('2026-01-03T00:00:00Z',121)]
+  const b=[point('2026-01-02T00:00:00Z',50),point('2026-01-03T00:00:00Z',60)]
+  const result=compareStored([{id:1,points:a},{id:2,points:b}])
+  assert.deepEqual(result.dates,['2026-01-02','2026-01-03'])
+  assert.equal(result.rows[0].values[0],0)
+  assert.ok(Math.abs(result.rows[0].values[1]-10)<1e-9)
+  assert.ok(Math.abs(result.rows[1].values[1]-20)<1e-9)
+  assert.equal(result.rows[0].volatility,null)
+})
+test('comparison refuses missing or disjoint histories', () => {
+  assert.deepEqual(compareStored([]).rows,[])
+  assert.deepEqual(compareStored([{id:1,points:[point('2026-01-01T00:00:00Z',100)]},{id:2,points:[]}]).rows,[])
+  assert.deepEqual(compareStored([{id:1,points:[point('2026-01-01T00:00:00Z',100)]},{id:2,points:[point('2026-01-02T00:00:00Z',100)]}]).rows,[])
+})
+test('comparison uses relative volume from prior stored observations and sample SD', () => {
+  const points=Array.from({length:21},(_,i)=>point(new Date(Date.UTC(2026,0,i+1)).toISOString(),100,i===20?200:100))
+  const result=compareStored([{id:1,points}]).rows[0]
+  assert.equal(result.relativeVolume,2);assert.equal(result.volatility,0)
+})
+
+test('custom comparison range chooses its own common baseline', () => {
+  const points=[point('2026-01-01T00:00:00Z',100),point('2026-01-02T00:00:00Z',200),point('2026-01-03T00:00:00Z',300)]
+  const result=compareStored([{id:1,points}],'2026-01-02','2026-01-03')
+  assert.deepEqual(result.dates,['2026-01-02','2026-01-03']);assert.equal(result.rows[0].values[1],50)
+})

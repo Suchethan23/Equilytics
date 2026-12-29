@@ -107,6 +107,13 @@ class PostgresWorkspaceSecurityTest {
         var alice=login(a.email(),PASSWORD);var bob=login(b.email(),PASSWORD);var admin=login("admin@example.test",PASSWORD);
         mvc.perform(get("/api/auth/session").session(alice).header("Host","localhost:8080")).andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(a.id())).andExpect(jsonPath("$.user.passwordHash").doesNotExist());
         mvc.perform(get("/api/stocks").session(alice).header("Host","localhost:8080")).andExpect(status().isOk());
+        mvc.perform(get("/api/stocks/"+stock+"/advanced-analysis").header("Host","localhost:8080")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/stocks")
+                        .session(alice)
+                        .header("Host", "localhost:8080"))
+                .andExpect(status().isOk());        mvc.perform(get("/api/stocks/"+stock+"/advanced-analysis?limit=1001").session(alice).header("Host","localhost:8080")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/market-data/live/"+stock).session(alice).header("Host","localhost:8080")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/market-data/live/"+stock).session(admin).header("Host","localhost:8080")).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("DISABLED")).andExpect(jsonPath("$.bars").isEmpty());
         mvc.perform(get("/api/stocks/"+stock+"/quote").session(alice).header("Host","localhost:8080")).andExpect(status().isForbidden());
         mvc.perform(post("/api/instruments/import").session(alice).header("Host","localhost:8080").header("X-CSRF-TOKEN",csrf(alice))).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/users").session(alice).header("Host","localhost:8080")).andExpect(status().isForbidden());

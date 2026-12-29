@@ -47,3 +47,7 @@ The consolidated v0.4.0 candidate adds offline NSE reference matching and calend
 
 ## v0.5.0 candidate extension
 Add account module with Spring Security, server-side sessions, JDBC account/ownership services and protected React routes. Shared market storage unchanged; no per-user candle duplication. Local guard remains. See ADR 0005 and V0_5_0.md.
+
+
+## v0.6.0 candidate extension
+Add AdvancedAnalytics read-only service and controller on existing analysis results, provider-independent LivePriceSource and SmartAPI LTP pilot adapter. No change to canonical CandleProvider, storage, existing analysis formulas or account services. Existing session/role/local guard protects snapshots. Browser polls local backend only; future push gateway and confirmed candle reconciliation pending. See ADR 0006.

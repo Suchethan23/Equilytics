@@ -17,7 +17,7 @@ export function HistoryControls({ id, interval, active }: { id: number; interval
   const [validation, setValidation] = useState('')
   const [mode, setMode] = useState<'sync' | 'backfill'>('sync')
   const mutation = useMutation({ mutationKey: ['market-write'], mutationFn: (request: { mode: 'sync'; days: number } | { mode: 'backfill'; from: string; to: string }) => request.mode === 'sync' ? market.sync(id, interval, request.days) : market.backfill(id, interval, request.from, request.to),
-    onSuccess: async () => { await client.invalidateQueries({ queryKey: ['analysis', id] }); await client.invalidateQueries({ queryKey: ['market-freshness', id] }) } })
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: ['analysis', id] }); await client.invalidateQueries({ queryKey: ['advanced', id] }); await client.invalidateQueries({ queryKey: ['market-freshness', id] }) } })
   return <div className="history-controls"><div className="segmented"><button type="button" disabled={mutation.isPending} className={mode === 'sync' ? 'selected' : ''} onClick={() => { setMode('sync'); setValidation(''); mutation.reset() }}>Incremental sync</button><button type="button" disabled={mutation.isPending} className={mode === 'backfill' ? 'selected' : ''} onClick={() => { setMode('backfill'); setValidation(''); mutation.reset() }}>Historical backfill</button></div>
     <p className="muted small">{mode === 'sync' ? 'Refresh from the latest stored candle. Lookback applies only when no history exists.' : 'Fetch an explicit range, including older history. Overlapping candles are upserted.'}</p>
     <form onSubmit={e => { e.preventDefault(); if (writing) return; setValidation(''); mutation.reset(); try {

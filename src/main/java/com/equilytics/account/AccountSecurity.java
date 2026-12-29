@@ -36,7 +36,7 @@ class AccountSecurity {
                  .requestMatchers(HttpMethod.GET,"/api/auth/csrf","/api/auth/session").permitAll()
                  .requestMatchers(HttpMethod.POST,"/api/auth/login","/api/auth/register").permitAll()
                  .requestMatchers("/api/admin/**","/api/market-data/**","/api/instruments/**","/api/stocks/*/quote").hasRole("ADMIN")
-                 .requestMatchers(HttpMethod.GET,"/api/stocks","/api/stocks/search","/api/stocks/*","/api/stocks/*/analysis","/api/stocks/*/candles","/api/stocks/*/candles/latest","/api/stocks/*/candles/latest-time").hasAnyRole(shared ? new String[]{"ADMIN","USER"}:new String[]{"ADMIN"})
+                 .requestMatchers(HttpMethod.GET,"/api/stocks","/api/stocks/search","/api/stocks/*","/api/stocks/*/analysis","/api/stocks/*/advanced-analysis","/api/stocks/*/candles","/api/stocks/*/candles/latest","/api/stocks/*/candles/latest-time").hasAnyRole(shared ? new String[]{"ADMIN","USER"}:new String[]{"ADMIN"})
                  .requestMatchers("/api/stocks","/api/stocks/**").hasRole("ADMIN")
                  .requestMatchers("/api/me/**").authenticated()
                  .anyRequest().denyAll();

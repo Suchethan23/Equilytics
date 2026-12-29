@@ -27,6 +27,8 @@ try {
         Invoke-Checked 'javac' @('-d',$toolClasses,'scripts/tools/NseDailyFile.java','scripts/tools/NseDailyFileTest.java','scripts/tools/NseReferencePlan.java','scripts/tools/NseCalendarPlan.java','scripts/tools/NseReferencePlanTest.java')
         Invoke-Checked 'java' @('-cp',$toolClasses,'NseDailyFileTest')
         Invoke-Checked 'java' @('-cp',$toolClasses,'NseReferencePlanTest')
+        Invoke-Checked 'javac' @('-d',$toolClasses,'src/main/java/com/equilytics/analysis/strategy/Signal.java','src/main/java/com/equilytics/analysis/service/AnalysisPoint.java','src/main/java/com/equilytics/analysis/service/AdvancedAnalytics.java','src/main/java/com/equilytics/marketdata/live/ObservedBars.java','src/main/java/com/equilytics/smartapi/live/LtpPacket.java','scripts/tools/ResearchCoreTest.java')
+        Invoke-Checked 'java' @('-cp',$toolClasses,'ResearchCoreTest')
     } finally { Remove-Item -LiteralPath $toolClasses -Recurse -Force }
     Invoke-Checked '.\mvnw.cmd' @('clean','package')
     Push-Location (Join-Path $root 'frontend')

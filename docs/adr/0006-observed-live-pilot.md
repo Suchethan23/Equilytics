@@ -1,0 +1,5 @@
+# ADR 0006: additive observed-price pilot and stored analytics
+
+Status: candidate implementation, local verification and owner review pending. No replacement of accepted modular-monolith architecture.
+
+Separate read-only LivePriceSource from existing CandleProvider. One operator-selected NSE instrument, explicit session date, bounded connection/retry/retention, existing provider credentials and identity/calendar safeguards. Poll authenticated local REST snapshots for the pilot so existing per-request session revocation and local guard apply; a future browser push gateway requires its own authorization/revocation/load tests. Never promote sampled price bars to canonical candles or generate confirmed signals. No new storage or dependencies. A reconnect discards observed state; gap recovery and authoritative reconciliation remain separate engineering work. Stored analytics are additive, reuse existing completed-by-time analysis and do not alter indicator formulas or existing contracts. Rollback by reverting overlay; no migration. Live activation requires permission and verified calendar/identity evidence. See V0_6_0.md.

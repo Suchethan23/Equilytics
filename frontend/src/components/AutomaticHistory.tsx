@@ -25,6 +25,7 @@ export function AutomaticHistory({ stock, interval, empty }: { stock: Stock; int
     if (!current) return
     if (lastSeen.current !== undefined && lastSeen.current !== current.latestStored) {
       void client.invalidateQueries({ queryKey: ['analysis', stock.id] })
+      void client.invalidateQueries({ queryKey: ['advanced', stock.id] })
     }
     lastSeen.current = current.latestStored
   }, [current, client, stock.id])
@@ -43,6 +44,7 @@ export function AutomaticHistory({ stock, interval, empty }: { stock: Stock; int
       // Once it is terminal, permit a single new DAILY request for that target.
       if (job.data?.kind === 'HISTORY' && current?.targetSession) requested.current.delete(`daily:${current.targetSession}`)
       void client.invalidateQueries({ queryKey: ['analysis', stock.id] })
+      void client.invalidateQueries({ queryKey: ['advanced', stock.id] })
       void client.invalidateQueries({ queryKey: ['market-freshness', stock.id] })
     }
   }, [terminal, jobId, client, stock.id, job.data?.kind, current?.targetSession])

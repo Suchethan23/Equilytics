@@ -22,3 +22,7 @@ The consolidated candidate now includes `plan-nse-session.ps1` and reviewed V9 r
 
 ## v0.5.0 candidate — authenticated local workspace
 Login is now required. See [installation and first administrator bootstrap](docs/V0_5_0.md) and [verification](docs/V0_5_0_VERIFICATION.md). Do not expose the application publicly.
+
+
+## v0.6.0 candidate
+See [advanced research and live pilot](docs/V0_6_0.md) and [verification](docs/V0_6_0_VERIFICATION.md). Normal ReadOnly startup keeps live provider disabled. Existing login and database retained.

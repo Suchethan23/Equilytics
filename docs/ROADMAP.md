@@ -42,3 +42,6 @@ The consolidated v0.4.0 candidate now includes reference planning, V9 reviewed e
 v0.4.0-rc.1 verified foundation; unattended acquisition, missed-session recovery, identity approvals and audited corrections remain open. v0.5.0 candidate adds authenticated local accounts, private watchlists and preferences. Remaining account recovery, email verification, MFA, richer personalization and full runtime security verification tracked. Continue v0.6.0 advanced analytics/live charts, v0.7.0 strategy/Telegram, v0.8.0 intelligence, v0.9.0 exchange expansion, v1.0.0 production. One consolidated package per milestone.
 
 Local administrator recovery implemented in v0.5.0 continuation; verification pending. Email recovery/verification, MFA and production recovery controls remain open.
+
+
+v0.6.0 candidate: stored advanced indicators, bounded comparison/screener, full-screen chart and one-instrument opt-in LTP pilot. Full live push, gap recovery, confirmed intraday persistence, live indicator/volume processing, market-wide/benchmark analytics and corporate actions remain open. Continue consolidated major milestones; v0.7.0 strategy/Telegram, v0.8.0 intelligence, v0.9.0 BSE/scalability, v1.0.0 production. Do not mark prior automation or production security gates complete.

@@ -52,3 +52,7 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - Add Spring Security, local first-admin bootstrap, account provisioning, session/CSRF controls and role-based API access.
 - Add V10 private watchlists, account preferences and audit tables.
 - Add authenticated React workspace and protected operations. Existing market automation gates remain open.
+
+
+## v0.6.0 candidate
+Add stored advanced indicators, Bollinger/VWAP overlays, full-screen chart, bounded comparison/screener and disabled-by-default one-instrument SmartAPI LTP pilot. No migration or dependency changes. Full local regression and live verification pending. See docs/V0_6_0.md.

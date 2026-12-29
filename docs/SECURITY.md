@@ -32,3 +32,7 @@ The v0.4.0 reference/calendar planner exports only local DB metadata in a read-o
 Spring Security, BCrypt, session fixation protection, CSRF, local attempt budget, server-side role/ownership enforcement, auth_version revocation. Local HTTP only, HttpOnly SameSite Strict cookie, no JWT in localStorage. Default registration and USER shared data off. Bootstrap one-time process environment, no default credential. See V0_5_0.md for limitations (TLS, recovery, MFA, distributed controls, DB roles, dependency review and runtime testing pending).
 
 Local administrator recovery (v0.5.0 continuation): offline trusted DB-owner operation only; exact password confirmation, BCrypt cost 12, atomic version increment and ADMIN_PASSWORD_RESET audit. No recovery HTTP endpoint. Bootstrap now requires confirmation. Production recovery and MFA remain pending.
+
+
+## v0.6.0 pilot controls
+New stored analytics follows existing read entitlement; live snapshots ADMIN only under existing market-data matcher and per-request revocation. No public subscription endpoint. Fixed TLS provider origin, credentials only in backend headers, no raw provider error logs, one explicit stock/date, calendar/identity gate, bounded frames/retries/retention. Default off and excluded from test profile. No live activation without permissions and operator verification. Production security and live transport integration tests remain open.

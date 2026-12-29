@@ -6,3 +6,7 @@ Production (planned): HTTPS same-origin reverse proxy serving compiled frontend 
 
 ## v0.5.0 candidate
 Local-only authenticated workspace; bootstrap administrator as documented in V0_5_0.md. No internet exposure or production TLS/reverse proxy support yet.
+
+
+## v0.6.0
+No schema/dependency change. Keep loopback only. Normal startup disables live pilot; optional explicit stock/date flags only after authorized regular-session evidence and local verification. Stop backend to stop connection. See V0_6_0.md.

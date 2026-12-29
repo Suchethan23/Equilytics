@@ -29,3 +29,7 @@ Consolidated baseline requires dedicated local equilytics_test credentials (no s
 
 ## v0.5.0 candidate gate
 Run all previous checks plus AccountRulesTest and PostgresWorkspaceSecurityTest in isolated PostgreSQL; expected 264 JUnit tests, six PostgreSQL test methods, 42 standalone checks, seven frontend tests, both builds. No skipped tests. Manual two-account browser verification, CSRF, session revocation, default shared-data deny and admin route isolation before release. See V0_5_0_VERIFICATION.md.
+
+
+## v0.6.0 candidate checks
+Baseline script adds 40 deterministic standalone research-core checks; existing 42 retained. Frontend suite adds four common-date/custom-range comparison tests. Existing PostgreSQL MVC security test extended for new endpoints; expected 265 backend tests, six PG methods, 82 standalone checks, 11 frontend tests and both builds. No live calls in tests. Actual environment limits and manual acceptance in V0_6_0_VERIFICATION.md.

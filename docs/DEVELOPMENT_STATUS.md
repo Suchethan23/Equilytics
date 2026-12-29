@@ -47,3 +47,7 @@ Consolidated v0.4.0 candidate continuation: owner verified V8 startup, 14 tables
 Baseline 96c8857 v0.4.0-rc.1; 309 prior automated checks passed. Account module, protected UI and V10 implemented; local full regression/security verification pending. See V0_5_0_VERIFICATION.md for actual checks and blockers. v0.4.0 unattended acquisition, correction, identity and recovery gates remain open. No final tag or production deployment.
 
 Owner verified V10 test migrations and targeted MVC security test after test-only fixes. Main administrator exists; local password comparison returned false. Recovery overlay adds offline admin reset and bootstrap confirmation; local full regression and recovery execution pending. No new release tag or migration.
+
+
+## v0.6.0 candidate
+Owner supplied committed v0.5.0-rc.1 df84045; owner marked runtime checklist complete. Additive advanced analytics, bounded comparison/screener and one-instrument opt-in LTP pilot implemented. 40 new standalone checks, 42 existing adapter checks, 11 frontend tests and TypeScript passed here. Non-account production Java compiled with prior real libraries. Full Maven/PG/security, Windows scripts, frontend production build and live/browser verification pending. No new migration; V1–V10 preserved. See V0_6_0_VERIFICATION.md. v0.4.0 and v0.5.0 outstanding gates retained.
