@@ -42,3 +42,5 @@ Frontend reference: `frontend/src/types/market.ts` and `frontend/src/api/market.
 - `POST /market-data/ensure/{stockId}?interval=...`: 202 with `{coverage, job}` (job nullable). Existing HISTORY/DAILY kinds and unique keys; no user-supplied ranges. Existing 503/404/409 behavior retained. See PHASE_18.md for states and evidence limits.
 - `GET /market-data/instrument-status`: latest accepted NSE run (nullable), first 100 review items, reviewCount. Local only. New runs' failed count includes review items.
 - Provider requests for latest-snapshot flagged instruments now return 409 or fail queued jobs safely; successful payloads unchanged. Stored data reads remain available.
+
+Phase 19A additive GET `/api/market-data/operations`: `calendars[]` (exchange, fromDate, throughDate, expectedDays, verifiedDays, complete) and `refreshAttempts[]` (id, source, requestDate, startedAt, finishedAt nullable, status, errorCode nullable, runId nullable; latest 20). Returns 503 if engine disabled. Existing status/freshness/instrument-status payloads unchanged. No write or review-resolution API.

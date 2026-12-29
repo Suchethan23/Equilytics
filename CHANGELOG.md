@@ -22,3 +22,9 @@ This is a retrospective summary, not a verified Git release history. Merge with 
 - Add V5 lifecycle review evidence, opt-in fixed-origin remote snapshot, and provider request guard for flagged identities.
 - Add verified calendar import validation and expanded isolated PostgreSQL concurrency/recovery/budget tests.
 - Preserve existing successful API contracts, indicators, dependencies and V1–V4. No public deployment or market-wide automation enablement.
+
+## Unreleased — Phase 19A operational safety
+- Reuse DPAPI-encrypted local credentials with checked Windows startup and rotation scripts; daily automation disabled in all modes.
+- V6 adds explicit calendar-day evidence and persistent instrument refresh attempts; block new market-wide scheduling when calendar evidence is incomplete or expired.
+- Add read-only operational status endpoint and frontend panel; lazy-load route modules without changing routes or indicator calculations.
+- Extend isolated PostgreSQL integration assertions. Preserve V1–V5 and existing contracts. Full local verification pending; no authorized bulk feed or public deployment.

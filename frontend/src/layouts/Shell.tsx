@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Activity, Bell, ChartCandlestick, ChevronRight, Database, LayoutDashboard, List, Menu, Newspaper, Search, Settings, Star, UserRound, X } from 'lucide-react'
 const nav = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard }, { to: '/stocks', label: 'Stock explorer', Icon: Search },
@@ -23,7 +23,7 @@ export function Shell() {
         <form className="global-search" onSubmit={e => { e.preventDefault(); navigate(`/stocks?q=${encodeURIComponent(search.trim())}`); setSearch('') }}><Search size={17}/><input aria-label="Search stocks" placeholder="Find a stock…" value={search} onChange={e => setSearch(e.target.value)}/><kbd>Enter</kbd></form>
         <NavLink to="/login" className="icon-button" aria-label="Account status" title="Account status"><UserRound size={20}/></NavLink>
       </header>
-      <main className="content"><Outlet/></main>
+      <main className="content"><Suspense fallback={<div className="state" role="status">Loading page…</div>}><Outlet/></Suspense></main>
       <footer className="footer">Equilytics · Local research workspace <span>Market data may be delayed. No trade execution.</span></footer>
     </div>
   </div>

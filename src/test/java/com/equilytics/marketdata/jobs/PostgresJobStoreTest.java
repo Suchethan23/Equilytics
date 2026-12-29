@@ -62,7 +62,7 @@ class PostgresJobStoreTest {
             assertTrue(store.claim().isEmpty());
             // Retire the simulated deferred job so the freshness request can create its own target.
             jdbc.update("UPDATE market_data_jobs SET status='SUPERSEDED' WHERE id=?",daily.id());
-            assertEquals(5,jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",Integer.class));
+            assertEquals(6,jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",Integer.class));
             // Exercise real JDBC upsert, daily freshness and lifecycle guard in the same isolated schema.
             var repo=new com.equilytics.marketdata.repository.JdbcCandleRepository(jdbc);
             var memory=new com.equilytics.stock.repository.InMemoryStockRepository();
@@ -97,6 +97,70 @@ class PostgresJobStoreTest {
             jdbc.update("INSERT INTO instrument_master_reviews(run_id,stock_id,symbol,observed_token,reason) VALUES (?,?, 'TEST','999','TOKEN_CHANGED')",run,stock);
             assertFalse(engine.freshness(stock,ONE_DAY).eligible());
             assertThrows(org.springframework.web.server.ResponseStatusException.class,()->new InstrumentIdentityGuard(jdbc).requireVerified(stockEntity));
+
+            // V6: synthetic calendar evidence, never imported into the real database.
+            var calendar=new CalendarCoverage(jdbc);
+            assertFalse(calendar.status(stockEntity.getExchange(),fixed.instant()).complete());
+            long another=jdbc.queryForObject("INSERT INTO stocks(symbol,company_name,exchange,symbol_token,created_at) VALUES ('SECOND','Second','NSE','456',now()) RETURNING id",Long.class);
+            var scheduler=new MarketDataEngine(jdbc,service,null,fixed,true,Set.of(stockEntity.getExchange()),budget);
+            scheduler.scheduleDaily();
+            assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM market_data_jobs WHERE stock_id=?",Integer.class,another));
+            for (int i=0;i<=7;i++) {
+                var day=session.minusDays(i);
+                jdbc.update("INSERT INTO exchange_calendar_days(exchange,session_date,trading_day,closes_at,source_reference,verified_at) VALUES ('NSE',?,?,?,?,?)",
+                        day,i==0,i==0?JobStore.utc(session.atTime(15,30).atZone(zone).toInstant()):null,"synthetic fixture",JobStore.utc(fixed.instant()));
+            }
+            assertTrue(calendar.status(stockEntity.getExchange(),fixed.instant()).complete());
+            jdbc.update("UPDATE exchange_calendar_days SET verified_at=? WHERE session_date=?",JobStore.utc(fixed.instant().minus(Duration.ofDays(31))),session);
+            assertFalse(calendar.status(stockEntity.getExchange(),fixed.instant()).complete());
+            jdbc.update("UPDATE exchange_calendar_days SET verified_at=? WHERE session_date=?",JobStore.utc(fixed.instant()),session);
+            jdbc.update("UPDATE exchange_sessions SET closes_at=closes_at+interval '30 minutes' WHERE session_date=?",session);
+            assertFalse(calendar.status(stockEntity.getExchange(),fixed.instant()).complete());
+            jdbc.update("UPDATE exchange_sessions SET closes_at=closes_at-interval '30 minutes' WHERE session_date=?",session);
+            assertTrue(calendar.status(stockEntity.getExchange(),fixed.instant()).complete());
+            scheduler.scheduleDaily();
+            assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM market_data_jobs WHERE stock_id=? AND kind='DAILY'",Integer.class,another));
+
+            // V6: durable throttling, restart recovery, rejection and same-day success.
+            var audit=new InstrumentRefreshAudit(jdbc);
+            Instant check=fixed.instant();
+            assertTrue(audit.remoteDue(check));
+            long interruptedRefresh=audit.start(true,check);
+            assertFalse(new InstrumentRefreshAudit(jdbc).remoteDue(check.plusSeconds(60)));
+            audit.recover(check.plusSeconds(60));
+            assertEquals("INTERRUPTED",audit.recent().getFirst().status());
+            assertEquals(interruptedRefresh,audit.recent().getFirst().id());
+            assertTrue(audit.remoteDue(check.plusSeconds(3600)));
+            long rejected=audit.start(true,check.plusSeconds(3600));
+            audit.finish(rejected,"REJECTED","DOWNLOAD_FAILED",null,check.plusSeconds(3601));
+            assertFalse(audit.remoteDue(check.plusSeconds(3700)));
+            assertTrue(audit.remoteDue(check.plusSeconds(7200)));
+            long acceptedRefresh=audit.start(true,check.plusSeconds(7200));
+            audit.finish(acceptedRefresh,"UNCHANGED",null,run,check.plusSeconds(7201));
+            assertFalse(new InstrumentRefreshAudit(jdbc).remoteDue(check.plusSeconds(10800)));
+            assertTrue(audit.remoteDue(check.plus(Duration.ofDays(1))));
+            assertEquals(run,audit.recent().getFirst().runId());
+
+            // Exercise the actual refresh entry point with a local invalid file and an already accepted hash.
+            // No broker call, and no fake stock writes in the JDBC schema.
+            var snapshot=java.nio.file.Files.createTempFile("eq-test-snapshot-",".json");
+            try {
+                java.nio.file.Files.writeString(snapshot,"not valid JSON");
+                var tx=new org.springframework.transaction.support.TransactionTemplate(
+                        new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
+                var refresh=new InstrumentSnapshotRefresh(jdbc,service,new com.equilytics.instrument.StockImporter(service),snapshot,false,tx);
+                refresh.refresh();
+                assertEquals("REJECTED",audit.recent().getFirst().status());
+                assertEquals("VALIDATION_FAILED",audit.recent().getFirst().errorCode());
+                assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM instrument_master_runs",Integer.class));
+                java.nio.file.Files.writeString(snapshot,"[]");
+                String hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(snapshot)));
+                long prior=jdbc.queryForObject("INSERT INTO instrument_master_runs(exchange,snapshot_sha256,created,updated,skipped,failed) VALUES ('NSE',?,0,0,0,0) RETURNING id",Long.class,hash);
+                refresh.refresh();
+                assertEquals("UNCHANGED",audit.recent().getFirst().status());
+                assertEquals(prior,audit.recent().getFirst().runId());
+                assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM instrument_master_runs",Integer.class));
+            } finally { java.nio.file.Files.deleteIfExists(snapshot); }
         } finally { admin.execute("DROP SCHEMA IF EXISTS "+schema+" CASCADE"); }
     }
     private static <T> List<T> concurrent(int n,Callable<T> task) throws Exception {

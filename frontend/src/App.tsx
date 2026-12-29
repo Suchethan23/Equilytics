@@ -1,10 +1,13 @@
+import { lazy } from 'react'
 import { Route, Routes, Link } from 'react-router-dom'
 import { Shell } from './layouts/Shell'
-import { Dashboard } from './pages/Dashboard'
-import { Stocks } from './pages/Stocks'
-import { StockDetails } from './pages/StockDetails'
-import { Signals } from './pages/Signals'
-import { DataManagement, Planned, SettingsPage } from './pages/Other'
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
+const Stocks = lazy(() => import('./pages/Stocks').then(m => ({ default: m.Stocks })))
+const StockDetails = lazy(() => import('./pages/StockDetails').then(m => ({ default: m.StockDetails })))
+const Signals = lazy(() => import('./pages/Signals').then(m => ({ default: m.Signals })))
+const DataManagement = lazy(() => import('./pages/Other').then(m => ({ default: m.DataManagement })))
+const Planned = lazy(() => import('./pages/Other').then(m => ({ default: m.Planned })))
+const SettingsPage = lazy(() => import('./pages/Other').then(m => ({ default: m.SettingsPage })))
 export default function App() {
   return <Routes><Route element={<Shell/>}>
     <Route index element={<Dashboard/>}/><Route path="stocks" element={<Stocks key="explorer"/>}/><Route path="stocks/:id" element={<StockDetails/>}/>

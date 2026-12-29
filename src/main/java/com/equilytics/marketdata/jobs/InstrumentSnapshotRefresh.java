@@ -5,6 +5,8 @@ import com.equilytics.smartapi.ScripEntry;
 import com.equilytics.stock.entity.Stock;
 import com.equilytics.stock.service.StockService;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ConnectionCallback;
+import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.slf4j.Logger;
@@ -27,11 +29,11 @@ final class InstrumentSnapshotRefresh {
     private final TransactionTemplate auditTransaction;
     private final ObjectMapper mapper=tools.jackson.databind.json.JsonMapper.builder()
             .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
-    private java.time.LocalDate lastRemoteSuccess;
+    private final InstrumentRefreshAudit audit;
     InstrumentSnapshotRefresh(JdbcTemplate jdbc,StockService stocks,StockImporter importer,Path path,
                               boolean remote,TransactionTemplate auditTransaction) {
         this.jdbc=jdbc;this.stocks=stocks;this.importer=importer;this.path=path;
-        this.remote=remote;this.auditTransaction=auditTransaction;
+        this.remote=remote;this.auditTransaction=auditTransaction;this.audit=new InstrumentRefreshAudit(jdbc);
     }
     record Review(Long stockId,String symbol,String token,String reason) {}
     record Plan(List<ScripEntry> additions,List<Review> reviews,int unchanged) {}
@@ -57,19 +59,35 @@ final class InstrumentSnapshotRefresh {
     }
     @Scheduled(fixedDelayString="${equilytics.engine.master-poll-ms:3600000}")
     public void refresh() {
+        // A separate session lock coordinates cooperating refresh instances. No transaction spans the download.
+        jdbc.execute((ConnectionCallback<Void>) connection -> {
+            try (var stmt=connection.createStatement(); var rs=stmt.executeQuery("SELECT pg_try_advisory_lock(731903212)")) {
+                rs.next(); if (!rs.getBoolean(1)) return null;
+            }
+            try { refreshLocked(); }
+            finally { try (var stmt=connection.createStatement()) { stmt.execute("SELECT pg_advisory_unlock(731903212)"); } }
+            return null;
+        });
+    }
+    private void refreshLocked() {
+        Instant now=Instant.now();
+        audit.recover(now);
+        if (remote && !audit.remoteDue(now)) return;
+        if (!remote && !Files.isRegularFile(path)) return;
+        long attempt=audit.start(remote,now);
+        String phase="DOWNLOAD_FAILED";
         try {
-            var today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
-            if(remote && today.equals(lastRemoteSuccess)) return;
             byte[] bytes;
             if(remote) bytes=RemoteInstrumentSnapshot.download();
             else {
-                if (!Files.isRegularFile(path)) return;
                 try(var in=Files.newInputStream(path)) { bytes=in.readNBytes(RemoteInstrumentSnapshot.MAX_BYTES+1); }
             }
+            phase="VALIDATION_FAILED";
             if(bytes.length>RemoteInstrumentSnapshot.MAX_BYTES) throw new IllegalArgumentException("Snapshot exceeds limit");
             String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-            if(Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM instrument_master_runs WHERE exchange='NSE' AND snapshot_sha256=?)",Boolean.class,hash))) {
-                if(remote) lastRemoteSuccess=today;
+            var previous=jdbc.query("SELECT id FROM instrument_master_runs WHERE exchange='NSE' AND snapshot_sha256=?",(r,n)->r.getLong(1),hash);
+            if(!previous.isEmpty()) {
+                audit.finish(attempt,"UNCHANGED",null,previous.getFirst(),Instant.now());
                 return;
             }
             List<ScripEntry> all=mapper.readValue(bytes,new TypeReference<List<ScripEntry>>(){});
@@ -80,19 +98,24 @@ final class InstrumentSnapshotRefresh {
                 List<Stock> existing=stocks.getAllStocks(Stock.Exchange.NSE,null);
                 validate(entries,existing.stream().filter(Stock::isActive).count());
                 Plan plan=plan(entries,existing);
-                var result=auditTransaction.execute(tx->{
+                phase="IMPORT_FAILED";
+                auditTransaction.executeWithoutResult(tx->{
                     var imported=importer.importNewStocks(plan.additions());
                     Long run=jdbc.queryForObject("INSERT INTO instrument_master_runs(exchange,snapshot_sha256,created,updated,skipped,failed,source) VALUES ('NSE',?,?,?,?,?,?) RETURNING id",Long.class,
                             hash,imported.created(),imported.updated(),plan.unchanged()+imported.skipped(),plan.reviews().size()+imported.failed(),remote?"ANGEL_REMOTE":"LOCAL");
                     jdbc.batchUpdate("INSERT INTO instrument_master_reviews(run_id,stock_id,symbol,observed_token,reason) VALUES (?,?,?,?,?)",plan.reviews(),500,(ps,r)->{
                         ps.setLong(1,run); ps.setObject(2,r.stockId()); ps.setString(3,r.symbol()); ps.setString(4,r.token()); ps.setString(5,r.reason());
                     });
-                    return imported;
+                    // Commit accepted run, reviews and attempt together.
+                    audit.finish(attempt,"ACCEPTED",null,run,Instant.now());
+                    log.info("NSE snapshot refresh prepared: created={}, unchanged={}, review items={}",imported.created(),plan.unchanged(),plan.reviews().size());
                 });
-                if(remote) lastRemoteSuccess=today;
-                log.info("NSE snapshot refresh: created={}, unchanged={}, review items={}",result.created(),plan.unchanged(),plan.reviews().size());
+                log.info("NSE snapshot refresh committed (attempt {})",attempt);
             }
-        } catch(Exception ex) { log.warn("Instrument snapshot refresh rejected ({})",ex.getClass().getSimpleName()); }
+        } catch(Exception ex) {
+            audit.finish(attempt,"REJECTED",phase,null,Instant.now());
+            log.warn("Instrument snapshot refresh rejected ({}, {})",phase,ex.getClass().getSimpleName());
+        }
     }
     static void validate(List<ScripEntry> entries,long activeCount) {
         if(entries.size()<1000 || entries.size()<activeCount*0.8) throw new IllegalArgumentException("Snapshot coverage too low");

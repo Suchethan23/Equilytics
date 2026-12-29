@@ -127,11 +127,20 @@ public final class MarketDataEngine {
         long count=jdbc.queryForObject("SELECT count(*) FROM instrument_master_reviews WHERE run_id=?",Long.class,run.id());
         return new MasterStatus(run,reviews,count);
     }
+    public record OperationsStatus(List<CalendarCoverage.Status> calendars,
+                                   List<InstrumentRefreshAudit.Attempt> refreshAttempts) {}
+    public OperationsStatus operationsStatus() {
+        Instant now=clock.instant();
+        var coverage=new CalendarCoverage(jdbc);
+        return new OperationsStatus(exchanges.stream().map(e->coverage.status(e,now)).toList(),
+                new InstrumentRefreshAudit(jdbc).recent());
+    }
     @Scheduled(fixedDelayString="${equilytics.engine.daily-poll-ms:300000}")
     public void scheduleDaily() {
         if (!dailyEnabled) return;
         Instant now=clock.instant();
         for (Stock.Exchange exchange:exchanges) calendar.latest(exchange,now).ifPresent(session->{
+            if (!new CalendarCoverage(jdbc).status(exchange,now).complete()) return;
             Long eligible=jdbc.queryForObject("SELECT count(*) FROM stocks s WHERE exchange=? AND active AND symbol_token IS NOT NULL AND btrim(symbol_token)<>'' AND NOT EXISTS (SELECT 1 FROM instrument_master_reviews r WHERE r.stock_id=s.id AND r.run_id=(SELECT id FROM instrument_master_runs WHERE exchange=s.exchange ORDER BY id DESC LIMIT 1))",Long.class,exchange.name());
             // A full daily run requires at least one request per eligible listing. Do not create an impossible backlog.
             if (budget.limit()<eligible) return;
